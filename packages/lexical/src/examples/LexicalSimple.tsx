@@ -47,7 +47,7 @@ const LexicalEditor = ({ hasRuntime }: { hasRuntime: boolean }) => {
     urlParams.get('collabRoom') || 'jupyter-lexical-collaboration-room';
   const collabPane = urlParams.get('collabPane') || '1';
   const spacerBaseUrl =
-    configuration?.spacerUrl || 'https://prod1.datalayer.run';
+    configuration?.spacerUrl || 'https://core1.datalayer.run';
   const collabWsBase =
     urlParams.get('collabWs') ||
     `${spacerBaseUrl.replace(/\/$/, '').replace(/^http/, 'ws')}/api/spacer/v1/lexical/ws`;
