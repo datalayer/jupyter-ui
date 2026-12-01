@@ -14,15 +14,15 @@ import { useExampleThemeStore } from './themeStore';
 
 import '../../style/index.css';
 
-const PROD_RUN_URL = 'https://prod1.datalayer.run';
+const PROD_RUN_URL = 'https://core1.datalayer.run';
 
 /**
  * jupyter-react's `loadJupyterConfig` reads the `jupyter-config-data` DOM
- * element (falling back to a hard-coded `prod1.datalayer.run` default when it is
+ * element (falling back to a hard-coded `core1.datalayer.run` default when it is
  * absent). The lexical examples only ship a `datalayer-config-data` element, so
  * we mirror the relevant fields into a `jupyter-config-data` element to ensure
  * every `useJupyter()` call targets the configured Jupyter server instead of
- * the `prod1.datalayer.run` fallback.
+ * the `core1.datalayer.run` fallback.
  */
 const ensureJupyterConfigData = (
   jupyterServerUrl: string,

@@ -498,8 +498,8 @@ export class ServiceManagerLess implements ServiceManager.IManager {
     this.serverSettings =
       serverSettings ??
       ServerConnection.makeSettings({
-        baseUrl: 'https://prod1.datalayer.run/api/jupyter-server',
-        wsUrl: 'wss://prod1.datalayer.run/api/jupyter-server',
+        baseUrl: 'https://core1.datalayer.run/api/jupyter-server',
+        wsUrl: 'wss://core1.datalayer.run/api/jupyter-server',
         token:
           '60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6',
       });

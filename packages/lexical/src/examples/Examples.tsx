@@ -279,7 +279,7 @@ const Examples = () => {
 
   const loginUrl = useMemo(() => {
     const iamUrl = (
-      configuration?.iamUrl || 'https://prod1.datalayer.run'
+      configuration?.iamUrl || 'https://core1.datalayer.run'
     ).replace(/\/$/, '');
     return `${iamUrl}/api/iam/v1/login`;
   }, [configuration?.iamUrl]);
