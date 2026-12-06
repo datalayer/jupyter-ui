@@ -29,7 +29,6 @@ Jupyter UI is a set of [React.js](https://react.dev) components that allow a fro
 | Package                                                              | Version                                                                                                                                         | Description                             |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | [@datalayer/jupyter-react](./packages/react)                         | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-react)](https://www.npmjs.com/package/@datalayer/jupyter-react)                         | Generic React components for Jupyter    |
-| [@datalayer/jupyter-lexical](./packages/lexical)                     | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-lexical)](https://www.npmjs.com/package/@datalayer/jupyter-lexical)                     | Rich text editor with Lexical framework |
 | [@datalayer/jupyter-docusaurus-plugin](./packages/docusaurus-plugin) | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-docusaurus-plugin)](https://www.npmjs.com/package/@datalayer/jupyter-docusaurus-plugin) | Docusaurus plugin for Jupyter notebooks |
 
 ## ✨ Features
@@ -202,7 +201,7 @@ We maintain a plugin for [Docusaurus](https://docusaurus.io) in the [docusaurus-
 
 - **Vite** - Modern build tool integration ([example](https://github.com/datalayer/jupyter-ui/tree/main/examples/vite))
 - **Create React App** - Classic React app setup
-- **Lexical** - Rich text editing capabilities ([example](https://github.com/datalayer/jupyter-ui/tree/main/examples/lexical))
+- **Lexical** - Rich documents with Jupyter cells: `@datalayer/docs`, formerly `@datalayer/jupyter-lexical`, in [datalayer/docs](https://github.com/datalayer/docs)
 - **VS Code** - Extension for notebook editing ([package](https://github.com/datalayer/jupyter-ui/tree/main/packages/vscode))
 
 ## 📋 Requirements

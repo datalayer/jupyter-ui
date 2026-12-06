@@ -56,7 +56,6 @@ patches/
 CHANGELOG.md
 
 # Generated documentation
-packages/lexical/docs/
 packages/react/docs/
 
 # Embd

@@ -20,6 +20,7 @@ module.exports = tseslint.config(
         projectService: {
           allowDefaultProject: [
             '*.config.js',
+            'docs/src/components/*.js',
             '*.config.ts',
             '.commitlintrc.js',
             '.eslintrc.js',
@@ -183,7 +184,6 @@ module.exports = tseslint.config(
       'packages/ipyreactive/**',
       'packages/ipyscript/**',
       // Generated documentation
-      'packages/lexical/docs/**',
       'packages/react/docs/**',
       'packages/embed/examples/**',
       // Vendored third-party code

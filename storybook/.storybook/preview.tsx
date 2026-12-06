@@ -42,13 +42,13 @@ import '@jupyter-widgets/controls/css/widgets-base.css';
 import '@jupyterlab/theme-light-extension/style/theme.css';
 import '@jupyterlab/theme-light-extension/style/variables.css';
 
-// Jupyter Lexical styles. The package's own `style/index.css` starts with
+// Datalayer Docs styles. The package's own `style/index.css` starts with
 // `@import 'tailwindcss'`, which this Storybook has no Tailwind processing for,
 // so the two aggregates below are imported instead: they are plain CSS, and
 // `lexical/index.css` is the package's own list of its stylesheets, so a file
 // added or removed there cannot leave this list naming one that is gone.
-import '@datalayer/jupyter-lexical/style/base.css';
-import '@datalayer/jupyter-lexical/style/lexical/index.css';
+import '@datalayer/docs/style/base.css';
+import '@datalayer/docs/style/lexical/index.css';
 
 import './custom.css';
 

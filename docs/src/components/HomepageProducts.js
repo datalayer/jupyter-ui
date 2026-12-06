@@ -31,7 +31,7 @@ const ProductList = [
     Svg: MemoSvg,
     description: (
       <>
-        <strong>@datalayer/jupyter-lexical</strong> combines the{' '}
+        <strong>@datalayer/docs</strong> (now in datalayer/docs) combines the{' '}
         <a
           href="https://lexical.dev"
           target="_blank"
