@@ -98,15 +98,6 @@ body .editor-shell {
   overflow: visible;
 }
 
-pre::-webkit-scrollbar {
-  background: transparent;
-  width: 10px;
-}
-
-pre::-webkit-scrollbar-thumb {
-  background: var(--fgColor-muted, #999);
-}
-
 #options-button {
   position: fixed;
   left: 20px;

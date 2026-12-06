@@ -55,6 +55,7 @@ import {
   JupyterLexicalExtension,
 } from '../extensions';
 import { commentTheme } from '../themes';
+import { SCROLLBAR_CLASS, ScrollbarStyles } from '@datalayer/primer-addons';
 import { DocumentSkeleton } from '../components/DocumentSkeleton';
 import { useLexical } from '../context';
 import { CommentsProvider } from '../context/CommentsContext';
@@ -144,7 +145,6 @@ const RuntimePlugins = ({
     ComponentPickerMenuExtension,
   );
 
-  /* eslint-disable react-hooks/static-components -- stable extension output components, see above */
   return (
     <>
       {runtimeEnabled && (
@@ -156,7 +156,6 @@ const RuntimePlugins = ({
       <ComponentPickerMenu kernel={defaultKernel} />
     </>
   );
-  /* eslint-enable react-hooks/static-components */
 };
 
 function Placeholder() {
@@ -212,6 +211,8 @@ export function EditorContainer(props: Props) {
 
   return (
     <div className="editor-container">
+      {/* primer-addons' discreet scrollbar, for the scroller and the code blocks (the theme's `code`). */}
+      <ScrollbarStyles />
       <ToolbarPlugin
         editor={editor}
         activeEditor={activeEditor}
@@ -237,7 +238,7 @@ export function EditorContainer(props: Props) {
           />
         )}
         {initialized ? (
-          <div className="editor-scroller">
+          <div className={`editor-scroller ${SCROLLBAR_CLASS}`}>
             <div className="editor" ref={onRef}>
               <ContentEditable
                 className="editor-input"

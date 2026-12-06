@@ -5,10 +5,12 @@
  */
 
 import type { EditorThemeClasses } from 'lexical';
+import { SCROLLBAR_CLASS } from '@datalayer/primer-addons';
 
 const theme: EditorThemeClasses = {
   characterLimit: 'JupyterLexicalTheme__characterLimit',
-  code: 'JupyterLexicalTheme__code',
+  // A code block scrolls sideways: primer-addons' discreet scrollbar.
+  code: `JupyterLexicalTheme__code ${SCROLLBAR_CLASS}`,
   codeHighlight: {
     atrule: 'JupyterLexicalTheme__tokenAttr',
     attr: 'JupyterLexicalTheme__tokenAttr',
