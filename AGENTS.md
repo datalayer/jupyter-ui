@@ -8,15 +8,14 @@ React components for Jupyter — notebooks, cells, consoles, outputs, terminals,
 file browsers — usable outside JupyterLab. An npm workspaces monorepo run with
 Lerna. Use npm, not yarn. Node >= 20 (`nvm use` reads `.nvmrc`).
 
-| Path                         | What it is                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| `packages/react`             | `@datalayer/jupyter-react`, the components                                    |
-| `packages/lexical`           | `@datalayer/jupyter-lexical`, a Lexical editor with Jupyter cells and outputs |
-| `packages/embed`             | `@datalayer/jupyter-embed`, the components in any web page                    |
-| `packages/docusaurus-plugin` | `@datalayer/jupyter-docusaurus-plugin`                                        |
-| `storybook/`                 | the Storybook                                                                 |
-| `examples/`                  | Vite, Docusaurus and Lexical example apps                                     |
-| `docs/`                      | the documentation site                                                        |
+| Path                         | What it is                                                 |
+| ---------------------------- | ---------------------------------------------------------- |
+| `packages/react`             | `@datalayer/jupyter-react`, the components                 |
+| `packages/embed`             | `@datalayer/jupyter-embed`, the components in any web page |
+| `packages/docusaurus-plugin` | `@datalayer/jupyter-docusaurus-plugin`                     |
+| `storybook/`                 | the Storybook                                              |
+| `examples/`                  | Vite and Docusaurus example apps                           |
+| `docs/`                      | the documentation site                                     |
 
 ## Commands
 
@@ -25,7 +24,7 @@ npm install && npm run build
 
 npm run jupyter:server        # local Jupyter server, port 8686
 npm run storybook             # Storybook, port 6006
-npm run jupyter:ui:vite       # also :docusaurus, :lexical
+npm run jupyter:ui:vite       # also :docusaurus
 
 # in packages/react — the examples, on port 3208
 npm run start                 # against the public Datalayer OSS server
@@ -58,6 +57,6 @@ Run `npm run check:fix` after changes.
 - **Keep `@datalayer/jupyter-react` free of platform styling.** Consumers such as
   the VS Code extension override its CSS and pass callbacks, e.g.
   `KernelActionMenu`'s `onClearOutputs`.
-- **Dependency direction:** `jupyter-lexical` depends on `jupyter-react`, never
-  the reverse. Code that only needs notebooks imports `jupyter-react` alone, so
-  Lexical stays out of its bundle.
+- **Dependency direction:** the Lexical editor (`@datalayer/docs`, formerly
+  `jupyter-lexical`, now in its own repository, datalayer/docs) depends on
+  `jupyter-react`, never the reverse: Lexical stays out of jupyter-react's bundle.

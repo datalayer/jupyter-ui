@@ -183,7 +183,6 @@ module.exports = tseslint.config(
       'packages/ipyreactive/**',
       'packages/ipyscript/**',
       // Generated documentation
-      'packages/lexical/docs/**',
       'packages/react/docs/**',
       'packages/embed/examples/**',
       // Vendored third-party code

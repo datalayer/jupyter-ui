@@ -32,7 +32,7 @@
     "test:all:ci": "test-storybook --ci --maxWorkers=2 --url http://localhost:6006 && node test-storybook.js"
   },
   "dependencies": {
-    "@datalayer/jupyter-lexical": "^2.0.22",
+    "@datalayer/docs": "^0.0.1",
     "@datalayer/jupyter-react": "^2.0.22",
     "react": "18.3.1",
     "react-dom": "18.3.1"

@@ -40,14 +40,12 @@ The Jupyter server will run on port 8686 with a predefined token for development
 jupyter-ui/
 ├── packages/              # Core library packages
 │   ├── react/            # Main React components (@datalayer/jupyter-react)
-│   ├── lexical/          # Rich text editor (@datalayer/jupyter-lexical)
 │   ├── docusaurus-plugin/# Docusaurus integration
 │   └── vscode/           # VS Code extension
 ├── examples/             # Example implementations
 │   ├── vite/            # Vite example
 │   ├── next-js/         # Next.js example
-│   ├── docusaurus/      # Docusaurus example
-│   └── lexical/         # Lexical editor example
+│   └── docusaurus/      # Docusaurus example
 ├── storybook/           # Component showcase and testing
 ├── docs/                # Documentation site
 └── dev/                 # Development utilities
@@ -81,9 +79,6 @@ npm run jupyter:ui:vite
 
 # Next.js example
 npm run jupyter:ui:nextjs
-
-# Lexical editor example
-npm run jupyter:ui:lexical
 ```
 
 ### 3. Creating New Components

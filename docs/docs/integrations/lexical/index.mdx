@@ -1,16 +1,25 @@
 ---
-description: Jupyter Lexical - Rich document editor with executable Jupyter cells
+description: Datalayer Docs (formerly Jupyter Lexical) - Rich document editor with executable Jupyter cells
 ---
 
 import ModalImage from 'react-modal-image';
 
 # 🪐 📝 Lexical Integration
 
-`@datalayer/jupyter-lexical` provides a rich document editor built on [Lexical](https://lexical.dev/) that integrates executable Jupyter cells directly into your documents. It combines the power of a modern WYSIWYG editor with Jupyter's computational capabilities.
+:::info
+
+The Lexical editor moved out of this repository: `@datalayer/jupyter-lexical`
+is now [`@datalayer/docs`](https://www.npmjs.com/package/@datalayer/docs), in
+[datalayer/docs](https://github.com/datalayer/docs), with the same exports, and
+the `jupyter_lexical` Python package is now `datalayer_docs`.
+
+:::
+
+`@datalayer/docs` provides a rich document editor built on [Lexical](https://lexical.dev/) that integrates executable Jupyter cells directly into your documents. It combines the power of a modern WYSIWYG editor with Jupyter's computational capabilities.
 
 ## Overview
 
-Jupyter Lexical allows you to create interactive documents that blend rich text, markdown, and executable code cells. It's perfect for:
+Datalayer Docs allows you to create interactive documents that blend rich text, markdown, and executable code cells. It's perfect for:
 
 - **Technical Documentation** - Write documentation with live, executable examples
 - **Educational Content** - Create interactive tutorials and courses
@@ -20,15 +29,15 @@ Jupyter Lexical allows you to create interactive documents that blend rich text,
 ## Installation
 
 ```bash
-npm install @datalayer/jupyter-lexical
+npm install @datalayer/docs
 # or
-yarn add @datalayer/jupyter-lexical
+yarn add @datalayer/docs
 ```
 
 ## Quick Start
 
 ```jsx
-import { LexicalEditor, JupyterCellNode } from '@datalayer/jupyter-lexical';
+import { LexicalEditor, JupyterCellNode } from '@datalayer/docs';
 
 function App() {
   return (
@@ -92,7 +101,7 @@ The main editor component:
 A custom Lexical node for executable Jupyter cells:
 
 ```jsx
-import { $createJupyterCellNode } from '@datalayer/jupyter-lexical';
+import { $createJupyterCellNode } from '@datalayer/docs';
 
 // In your Lexical editor command
 editor.update(() => {
@@ -106,7 +115,7 @@ editor.update(() => {
 
 ### Plugins
 
-Jupyter Lexical provides several plugins:
+Datalayer Docs provides several plugins:
 
 | Plugin                | Description              |
 | --------------------- | ------------------------ |
@@ -118,19 +127,20 @@ Jupyter Lexical provides several plugins:
 
 ## Python Package
 
-Jupyter Lexical also ships as a Python package for Jupyter Server integration:
+Datalayer Docs also ships as a Python package, with a Jupyter Server extension:
 
 ```bash
-pip install jupyter-lexical
+pip install 'datalayer_docs[jupyter]'
+jupyter server extension enable datalayer_docs.jupyter
 ```
 
-Start the Lexical editor server:
+Start a Jupyter server:
 
 ```bash
-jupyter lexical
+jupyter server
 ```
 
-Access at `http://localhost:8888/jupyter_lexical/`
+Access at `http://localhost:8888/datalayer_docs/`
 
 ## Architecture
 
@@ -160,11 +170,7 @@ Access at `http://localhost:8888/jupyter_lexical/`
 
 ```jsx
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
-import {
-  LexicalEditor,
-  JupyterPlugin,
-  initialConfig,
-} from '@datalayer/jupyter-lexical';
+import { LexicalEditor, JupyterPlugin, initialConfig } from '@datalayer/docs';
 
 function MyDocument() {
   return (
@@ -179,7 +185,7 @@ function MyDocument() {
 ### Converting Notebook to Lexical
 
 ```jsx
-import { notebookToLexical } from '@datalayer/jupyter-lexical';
+import { notebookToLexical } from '@datalayer/docs';
 
 // Load a notebook and convert to Lexical format
 const notebook = await fetch('/api/notebooks/demo.ipynb').then(r => r.json());

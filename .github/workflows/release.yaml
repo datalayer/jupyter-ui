@@ -26,9 +26,9 @@ env:
   # Same heap as CI: the embed package bundles all its dependencies.
   NODE_OPTIONS: '--max-old-space-size=8192'
   # The public npm workspaces this workflow releases.
-  NPM_WORKSPACES: packages/react packages/lexical packages/docusaurus-plugin packages/embed
+  NPM_WORKSPACES: packages/react packages/docusaurus-plugin packages/embed
   # The Python packages this workflow releases (directories with a pyproject).
-  PY_PACKAGES: packages/react packages/lexical
+  PY_PACKAGES: packages/react
 
 jobs:
   build:
@@ -107,13 +107,6 @@ jobs:
       - name: Build
         if: steps.plan.outputs.npm != '' || steps.plan.outputs.python != ''
         run: npm run build
-
-      # Every relative import of jupyter-lexical's lib/ names a file its
-      # tarball carries, written whole as Node's ESM loader needs it, and no
-      # two of its paths differ only in case (scripts/check-npm-pack.mjs).
-      - name: Check the tarball carries what lib/ imports
-        if: steps.plan.outputs.npm != ''
-        run: npm run check:pack --workspace packages/lexical
 
       - name: Pack the npm packages
         if: steps.plan.outputs.npm != ''
