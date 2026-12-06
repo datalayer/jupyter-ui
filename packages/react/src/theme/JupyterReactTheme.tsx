@@ -16,7 +16,7 @@ import React, {
 } from 'react';
 import { BaseStyles, ThemeProvider } from '@primer/react';
 import { IThemeManager } from '@jupyterlab/apputils';
-import { setupPrimerPortals } from '@datalayer/primer-addons';
+import { ScrollbarStyles, setupPrimerPortals } from '@datalayer/primer-addons';
 import { refreshJupyterLabPortalTheme } from './JupyterLabPortalTheme';
 import { Colormode, JupyterLabCss, jupyterLabTheme } from '../theme';
 import { ensureJupyterConfig, isServedByJupyterLab } from '../jupyter';
@@ -25,7 +25,7 @@ import { useJupyterReactStore } from '../state';
 import '@primer/primitives/dist/css/functional/themes/light.css';
 import '@primer/primitives/dist/css/functional/themes/dark.css';
 
-// Color-mode-aware scrollbar styles for JupyterLab containers.
+// The Lumino ScrollBar widget's colours (a DataGrid's), by colour mode.
 // Must be loaded alongside the theme since it relies on [data-color-mode].
 import '../../style/base.css';
 
@@ -37,6 +37,13 @@ import '@primer/primitives/dist/css/functional/size/size-fine.css';
 import '@primer/primitives/dist/css/functional/size/size.css';
 import '@primer/primitives/dist/css/functional/size/viewport.css';
 import '@primer/primitives/dist/css/functional/typography/typography.css';
+
+/**
+ * The notebook's scrollbars, inside this theme: primer-addons' discreet one,
+ * in the theme's colours (`ScrollbarStyles`).
+ */
+const NOTEBOOK_SCROLLBARS =
+  '[data-color-mode] .jp-Notebook *, [data-color-mode] .jp-WindowedPanel-outer';
 
 // Create context for colormode
 const JupyterReactColormodeContext = createContext<Colormode | undefined>(
@@ -486,6 +493,7 @@ export function JupyterReactTheme(
               data-jupyter-react-theme-root={scopeId}
             />
             {notebookBackgroundRule && <style>{notebookBackgroundRule}</style>}
+            <ScrollbarStyles selector={NOTEBOOK_SCROLLBARS} />
             {children}
           </BaseStyles>
         ) : (
@@ -502,6 +510,7 @@ export function JupyterReactTheme(
               data-jupyter-react-theme-root={scopeId}
             />
             {notebookBackgroundRule && <style>{notebookBackgroundRule}</style>}
+            <ScrollbarStyles selector={NOTEBOOK_SCROLLBARS} />
             {children}
           </div>
         )}

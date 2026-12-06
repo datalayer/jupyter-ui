@@ -12,13 +12,6 @@
   min-height: fit-content;
 }
 
-/*
- * Scrollbar styling is now handled globally in style/base.css
- * with proper color-mode awareness via [data-color-mode] selectors.
- * Removed the unscoped ::-webkit-scrollbar rules that applied globally
- * and didn't adapt to dark mode.
- */
-
 .dla-CellSidebar-Container {
   position: relative;
   margin-left: auto;

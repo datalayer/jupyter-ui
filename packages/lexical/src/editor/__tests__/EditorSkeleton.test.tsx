@@ -97,6 +97,8 @@ jest.mock('@datalayer/primer-addons', () => {
     Box: ({ sx: _sx, children, ...rest }: any) =>
       react.createElement('div', rest, children),
     useColorPalette: () => ({ textLight: '#1f1904', isLight: true }),
+    SCROLLBAR_CLASS: 'dla-scrollbar',
+    ScrollbarStyles: nullComponent,
   };
 });
 jest.mock('@primer/react/experimental', () => ({

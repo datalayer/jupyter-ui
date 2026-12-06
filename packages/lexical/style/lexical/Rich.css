@@ -52,15 +52,6 @@ h1 {
   pointer-events: none;
 }
 
-pre::-webkit-scrollbar {
-  background: transparent;
-  width: 10px;
-}
-
-pre::-webkit-scrollbar-thumb {
-  background: var(--fgColor-muted, #999);
-}
-
 .toolbar .toolbar-item .icon {
   display: flex;
   width: 20px;
