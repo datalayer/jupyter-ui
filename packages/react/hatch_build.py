@@ -64,7 +64,7 @@ def clean_dist():
 def build_vite_bundle():
     """Build Vite bundle for the server extension."""
     clean_dist()
-    # npm, like the rest of the repository (and packages/lexical): jlpm only
+    # npm, like the rest of the repository: jlpm only
     # exists where JupyterLab is installed, which a release runner is not.
     check_call(
         ['npm', 'install'],

@@ -8,15 +8,11 @@ import { Button } from '@primer/react';
 import { Box } from '@datalayer/primer-addons';
 import { ThreeBarsIcon } from '@primer/octicons-react';
 import { JupyterReactTheme } from '@datalayer/jupyter-react';
-import {
-  useLexical,
-  Editor,
-  LexicalProvider,
-} from '@datalayer/jupyter-lexical';
+import { useLexical, Editor, LexicalProvider } from '@datalayer/docs';
 
-import LEXICAL_MODEL from '@datalayer/jupyter-lexical/lib/examples/content/Example.lexical.json';
+import LEXICAL_MODEL from '@datalayer/docs/lib/examples/content/Example.lexical.json';
 
-import NBFORMAT_MODEL from '@datalayer/jupyter-lexical/lib/examples/content/Example.ipynb.json';
+import NBFORMAT_MODEL from '@datalayer/docs/lib/examples/content/Example.ipynb.json';
 
 const LexicalEditor = () => {
   const { editor } = useLexical();

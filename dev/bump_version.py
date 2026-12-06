@@ -5,13 +5,13 @@
 
 """Bump the version of the npm packages this repository releases.
 
-Four packages, one version: `@datalayer/jupyter-react`, `jupyter-lexical`,
-`jupyter-embed` and `jupyter-docusaurus-plugin` are released together, and
-the release workflow checks that the tag names the version each one carries.
-`packages/react/package.json` is the source of truth; the other three
+Three packages, one version: `@datalayer/jupyter-react`, `jupyter-embed`
+and `jupyter-docusaurus-plugin` are released together, and the release
+workflow checks that the tag names the version each one carries.
+`packages/react/package.json` is the source of truth; the other two
 `version` fields are copies, and so is every `^<version>` floor the
 repository's own package.json files (packages, examples, docs, storybook)
-put on these four packages — a floor left behind makes `npm install` reach
+put on these three packages — a floor left behind makes `npm install` reach
 for the previous release instead of the workspace.
 
     python dev/bump_version.py patch     # 2.0.18 -> 2.0.19
@@ -20,9 +20,8 @@ for the previous release instead of the workspace.
     python dev/bump_version.py           # asks
     python dev/bump_version.py patch --dry-run
 
-The two Python packages (`jupyter-react`, `jupyter-lexical` on PyPI) have
-versions of their own in `jupyter_react/__version__.py` and
-`jupyter_lexical/__version__.py`; `--python` bumps those by the same part.
+The Python package (`jupyter-react` on PyPI) has a version of its own in
+`jupyter_react/__version__.py`; `--python` bumps it by the same part.
 
 Nothing is written unless **every** file can be updated. Either all of them
 move or none do.
@@ -41,14 +40,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-NPM_PACKAGES = ("react", "lexical", "embed", "docusaurus-plugin")
+NPM_PACKAGES = ("react", "embed", "docusaurus-plugin")
 NPM_NAMES = tuple(f"@datalayer/jupyter-{package}" for package in NPM_PACKAGES)
 #: The file the version is read *from*.
 SOURCE = ROOT / "packages" / "react" / "package.json"
 
 PYTHON_SOURCES = (
     ROOT / "packages" / "react" / "jupyter_react" / "__version__.py",
-    ROOT / "packages" / "lexical" / "jupyter_lexical" / "__version__.py",
 )
 
 PARTS = ("major", "minor", "patch")
@@ -119,7 +117,7 @@ def planned_edits(current: str, new: str) -> dict[Path, str]:
         edits[path] = _replace_once(path, version_field, rf"\g<1>{new}\g<3>", current)
 
     # The floors the repository puts on its own packages: `"^current"` (or
-    # `"current"`) on any of the four names, in any tracked package.json.
+    # `"current"`) on any of the three names, in any tracked package.json.
     names = "|".join(re.escape(name) for name in NPM_NAMES)
     floor = re.compile(rf'("(?:{names})"\s*:\s*"\^?)({escaped})(")')
     for path in tracked_package_files():

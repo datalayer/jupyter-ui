@@ -33,13 +33,11 @@ The project uses Lerna to manage a monorepo structure with the following organiz
 jupyter-ui/
 ├── packages/           # Core library packages
 │   ├── react/         # Main React component library (generic)
-│   ├── lexical/       # Rich text editor integration
 │   └── docusaurus-plugin/  # Docusaurus integration
 ├── examples/          # Framework integration examples
 │   ├── vite/         # Vite example
 │   ├── next-js/      # Next.js integration
-│   ├── docusaurus/   # Docusaurus example
-│   └── lexical/      # Lexical editor example
+│   └── docusaurus/   # Docusaurus example
 ├── storybook/        # Component showcase
 ├── docs/            # Documentation site (Docusaurus)
 ├── dev/             # Development utilities
@@ -78,25 +76,12 @@ The main package providing React components for Jupyter functionality.
 - `src/providers/ServiceManagerProvider.tsx` - Service management
 - `src/jupyter/collaboration/ICollaborationProvider.ts` - Provider interface
 
-### 2. @datalayer/jupyter-lexical (v1.0.3)
+### 2. The Lexical editor (moved)
 
-Integration with Meta's Lexical framework for rich text editing in notebooks.
-
-**Features:**
-
-- Rich text editing with Jupyter cell support
-- Code highlighting and syntax support
-- Equation rendering (KaTeX)
-- Image and media embedding
-- Collaborative editing capabilities
-- Conversion between Lexical and nbformat
-
-**Components:**
-
-- Custom Lexical nodes for Jupyter cells
-- Plugins for Jupyter-specific functionality
-- Toolbar and formatting controls
-- Output rendering within the editor
+`@datalayer/jupyter-lexical`, the rich document editor with Jupyter cells built
+on Meta's Lexical, moved to its own repository,
+[datalayer/docs](https://github.com/datalayer/docs), as `@datalayer/docs`
+(and `jupyter_lexical` as `datalayer_docs` on PyPI).
 
 ### 3. @datalayer/jupyter-docusaurus-plugin (v1.0.0)
 
@@ -207,7 +192,6 @@ Plugin enabling Jupyter notebook integration in Docusaurus documentation sites.
 
 - CSS modules
 - JupyterLab themes
-- Tailwind CSS (v4 in lexical package)
 - Custom theme providers
 
 ### Communication Layer
@@ -279,15 +263,6 @@ registerRenderer({
   renderer: CustomComponent,
 });
 ```
-
-### Plugin System
-
-The Lexical package supports plugins for:
-
-- Custom cell types
-- Toolbar extensions
-- Keyboard shortcuts
-- Output transformations
 
 ## Deployment Scenarios
 
@@ -450,7 +425,6 @@ The repository includes several example implementations:
 1. **Vite Example** - Modern build tool integration
 2. **Next.js Example** - Server-side rendering support
 3. **Docusaurus Example** - Documentation site integration
-4. **Lexical Example** - Rich text editing capabilities
 
 ## Community & Ecosystem
 

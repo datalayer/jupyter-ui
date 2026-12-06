@@ -35,7 +35,6 @@ packages/embed/examples/lazy/assets
 packages/embed/examples/lazy/chunk
 
 # Generated documentation
-packages/lexical/docs/
 packages/react/docs/
 
 **/*.vsix
