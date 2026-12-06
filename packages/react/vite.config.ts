@@ -8,7 +8,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { treatAsCommonjs } from 'vite-plugin-treat-umd-as-commonjs';
 import dts from 'vite-plugin-dts';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -20,6 +20,11 @@ const __dirname = dirname(__filename);
 const require = createRequire(import.meta.url);
 const { ENTRY } = require('./entries.js');
 
+// The marimo runtime bundle is built only by `npm run build:marimo`; without
+// it, src/marimo's imports of it resolve to stand-ins that fail when used.
+const MARIMO_DIR = resolve(__dirname, 'src/marimo');
+const MARIMO_BUILT = existsSync(resolve(MARIMO_DIR, 'bundle/index.js'));
+
 export default defineConfig(({ mode }) => {
   // Base path for assets - configurable via VITE_BASE_URL env var
   // Default is empty (for dev server), set to '/static/jupyter_react/' when built with hatch
@@ -29,6 +34,24 @@ export default defineConfig(({ mode }) => {
     // Use relative base in production library mode for proper asset resolution
     base: mode === 'production' ? './' : baseUrl || '/',
     plugins: [
+      {
+        name: 'marimo-stand-ins',
+        enforce: 'pre',
+        resolveId(source, importer) {
+          if (
+            MARIMO_BUILT ||
+            !importer ||
+            dirname(importer) !== MARIMO_DIR ||
+            !/^\.\/bundle\/(index|marimo\.css)$/.test(source)
+          ) {
+            return null;
+          }
+          return resolve(
+            MARIMO_DIR,
+            source.endsWith('.css') ? 'missingBundle.css' : 'missingBundle.ts'
+          );
+        },
+      },
       // NOTE: pypi-server plugin commented out - wheels are now served from CDN
       // Uncomment to serve /pypi/*.whl and /pypi/*.json files from local source
       // {
