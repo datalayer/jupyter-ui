@@ -32,6 +32,11 @@
       "import": "./lib/cell.js",
       "require": "./lib/cell.js"
     },
+    "./embed": {
+      "types": "./lib/embed.d.ts",
+      "import": "./lib/embed.js",
+      "require": "./lib/embed.js"
+    },
     "./notebook": {
       "types": "./lib/notebook.d.ts",
       "import": "./lib/notebook.js",
