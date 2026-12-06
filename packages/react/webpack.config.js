@@ -13,24 +13,6 @@ const { ENTRY } = require('./entries.js');
 
 const shimJS = path.resolve(__dirname, 'src', 'emptyshim.js');
 
-// The marimo runtime bundle is built only by `npm run build:marimo`; without
-// it, src/marimo's imports of it resolve to stand-ins that fail when used.
-const MARIMO_DIR = path.resolve(__dirname, 'src', 'marimo');
-const MARIMO_BUILT = require('fs').existsSync(
-  path.join(MARIMO_DIR, 'bundle', 'index.js')
-);
-const marimoStandIns = new webpack.NormalModuleReplacementPlugin(
-  /^\.\/bundle\/(index|marimo\.css)$/,
-  resource => {
-    if (MARIMO_BUILT || resource.context !== MARIMO_DIR) {
-      return;
-    }
-    resource.request = resource.request.endsWith('.css')
-      ? './missingBundle.css'
-      : './missingBundle';
-  }
-);
-
 function shim(regExp) {
   return new webpack.NormalModuleReplacementPlugin(regExp, shimJS);
 }
@@ -241,7 +223,6 @@ module.exports = {
     ],
   },
   plugins: [
-    marimoStandIns,
     shim(/@fortawesome/),
     new webpack.ProvidePlugin({
       process: 'process/browser',
