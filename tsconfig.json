@@ -23,13 +23,11 @@
   },
   "references": [
     { "path": "./packages/react" },
-    { "path": "./packages/lexical" },
     { "path": "./packages/docusaurus-plugin" },
     { "path": "./packages/embed" },
     { "path": "./storybook" },
     { "path": "./examples/vite" },
-    { "path": "./examples/next-js" },
-    { "path": "./examples/lexical" }
+    { "path": "./examples/next-js" }
   ],
   "include": [],
   "exclude": [
