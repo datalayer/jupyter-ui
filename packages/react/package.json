@@ -284,7 +284,7 @@
     "yjs": "^13.6.24",
     "zod": "^4.1.13",
     "zod-to-json-schema": "^3.25.0",
-    "zustand": "^4.4.1"
+    "zustand": "^4.5.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
