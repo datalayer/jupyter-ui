@@ -48,7 +48,7 @@
     "tslib": "^2.1.0",
     "typescript": "5.9.3",
     "url-loader": "^3.0.0",
-    "webpack": "^5.74.0"
+    "webpack": "^5.113.0"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.0.0",
