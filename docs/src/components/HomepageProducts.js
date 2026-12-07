@@ -27,20 +27,12 @@ const ProductList = [
     ),
   },
   {
-    title: 'Lexical Editor',
+    title: 'In-Browser Kernels',
     Svg: MemoSvg,
     description: (
       <>
-        <strong>@datalayer/docs</strong> (now in datalayer/docs) combines the{' '}
-        <a
-          href="https://lexical.dev"
-          target="_blank"
-          rel="noreferrer"
-          style={{ textDecoration: 'underline' }}
-        >
-          Lexical
-        </a>{' '}
-        rich text editor with executable Jupyter cells for literate programming.
+        Run Python with no server at all: JupyterLite and Pyodide kernels run in
+        the browser through <strong>@datalayer/jupyter-react/lite</strong>.
       </>
     ),
   },

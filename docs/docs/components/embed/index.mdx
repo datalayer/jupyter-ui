@@ -1,0 +1,50 @@
+---
+description: NotebookEmbed and CellEmbed, a notebook or a cell running Python in the browser, for any React page.
+---
+
+import { StorybookView } from '@theme/StorybookView';
+
+# 📌 Embed Components
+
+`NotebookEmbed` and `CellEmbed` put a live notebook or a live cell in a framed card. Their code runs on a Python kernel in the browser (Pyodide): they need no Jupyter server, and they save nothing, so a reader may edit and run the code while the page keeps what it was given.
+
+The Jupyter stack is loaded on first use: a page importing the embeds pulls it only when it shows one. They are published on their own as `@datalayer/jupyter-react/embed`, and from the package root.
+
+<StorybookView story="components-embed--docs" />
+
+## NotebookEmbed
+
+```tsx
+import { NotebookEmbed } from '@datalayer/jupyter-react/embed';
+
+<NotebookEmbed title="Compound growth" height="480px" />;
+```
+
+With no `nbformat`, the embed starts from a starter notebook: a markdown cell headed with `title`, then two code cells.
+
+| Prop       | Type               | Default             | Description                                    |
+| ---------- | ------------------ | ------------------- | ---------------------------------------------- |
+| `nbformat` | `INotebookContent` | The starter         | The notebook to show                           |
+| `title`    | `string`           | `'A live notebook'` | The title the starter notebook is given        |
+| `height`   | `string`           | `'520px'`           | How tall the notebook's scrolling area is, CSS |
+
+## CellEmbed
+
+```tsx
+import { CellEmbed } from '@datalayer/jupyter-react/embed';
+
+<CellEmbed source={`print(sum(n * n for n in range(10)))`} autoStart />;
+```
+
+| Prop        | Type      | Default          | Description                                  |
+| ----------- | --------- | ---------------- | -------------------------------------------- |
+| `source`    | `string`  | The starter cell | The cell's code                              |
+| `height`    | `string`  | `'200px'`        | The least height of the cell and its outputs |
+| `autoStart` | `boolean` | `false`          | Run the cell as soon as its kernel is ready  |
+
+The starters are exported too: `STARTER_CELL_SOURCE` and `starterNotebook(title)`.
+
+## Related
+
+- [Notebook](/components/notebook) and [Cell](/components/cell) - The components the embeds wrap, for a Jupyter server or your own kernel
+- [Jupyter Embed](/deployments/jupyter-embed) - Embedding with HTML data attributes, without React

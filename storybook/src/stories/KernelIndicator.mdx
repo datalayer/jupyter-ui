@@ -1,0 +1,21 @@
+{/**
+~ Copyright (c) 2021-Present Datalayer, Inc.
+~
+~ MIT License
+**/}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as KernelIndicatorStories from './KernelIndicator.stories';
+
+<Meta of={KernelIndicatorStories} />
+
+# Kernel Indicator
+
+This component shows the state of a kernel. It follows a kernel connection, or
+shows a `state` given by a status-only integration.
+
+<Canvas of={KernelIndicatorStories.Default} />
+
+## With a kernel
+
+<Canvas of={KernelIndicatorStories.WithKernel} />

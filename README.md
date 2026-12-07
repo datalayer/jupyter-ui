@@ -201,7 +201,6 @@ We maintain a plugin for [Docusaurus](https://docusaurus.io) in the [docusaurus-
 
 - **Vite** - Modern build tool integration ([example](https://github.com/datalayer/jupyter-ui/tree/main/examples/vite))
 - **Create React App** - Classic React app setup
-- **Lexical** - Rich documents with Jupyter cells: `@datalayer/docs`, formerly `@datalayer/jupyter-lexical`, in [datalayer/docs](https://github.com/datalayer/docs)
 - **VS Code** - Extension for notebook editing ([package](https://github.com/datalayer/jupyter-ui/tree/main/packages/vscode))
 
 ## 📋 Requirements

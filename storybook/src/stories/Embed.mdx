@@ -1,0 +1,24 @@
+{/**
+~ Copyright (c) 2021-Present Datalayer, Inc.
+~
+~ MIT License
+**/}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as EmbedStories from './Embed.stories';
+
+<Meta of={EmbedStories} />
+
+# Embed
+
+`NotebookEmbed` and `CellEmbed` show a notebook or a cell in a framed card, run
+by a Python kernel in the browser (Pyodide). They need no Jupyter server and
+save nothing.
+
+## NotebookEmbed
+
+<Canvas of={EmbedStories.Default} />
+
+## CellEmbed
+
+<Canvas of={EmbedStories.Cell} />

@@ -9,11 +9,10 @@ Jupyter UI provides a comprehensive set of React.js components for building inte
 
 Jupyter UI is organized into several packages:
 
-| Package                    | Description                                        | npm                                                                                                                     |
-| -------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `@datalayer/jupyter-react` | Core React components for Jupyter                  | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-react)](https://www.npmjs.com/package/@datalayer/jupyter-react) |
-| `@datalayer/docs`          | Rich document editor with executable Jupyter cells | [![npm](https://img.shields.io/npm/v/@datalayer/docs)](https://www.npmjs.com/package/@datalayer/docs)                   |
-| `@datalayer/jupyter-embed` | Drop-in embed script for any website               | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-embed)](https://www.npmjs.com/package/@datalayer/jupyter-embed) |
+| Package                    | Description                          | npm                                                                                                                     |
+| -------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `@datalayer/jupyter-react` | Core React components for Jupyter    | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-react)](https://www.npmjs.com/package/@datalayer/jupyter-react) |
+| `@datalayer/jupyter-embed` | Drop-in embed script for any website | [![npm](https://img.shields.io/npm/v/@datalayer/jupyter-embed)](https://www.npmjs.com/package/@datalayer/jupyter-embed) |
 
 ## @datalayer/jupyter-react Components
 
@@ -21,14 +20,23 @@ The main package provides the following components:
 
 ### Core Components
 
-| Component                        | Description                                          |
-| -------------------------------- | ---------------------------------------------------- |
-| [JupyterReactTheme](/themes)     | Theme provider for Jupyter configuration and styling |
-| [Cell](/components/cell)         | Single executable code or markdown cell              |
-| [Notebook](/components/notebook) | Full Jupyter notebook with all features              |
-| [Console](/components/console)   | Interactive REPL-style console                       |
-| [Terminal](/components/terminal) | Full terminal emulator                               |
-| [Output](/components/output)     | Display Jupyter outputs (text, images, HTML, etc.)   |
+| Component                                                   | Description                                               |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| [JupyterReactTheme](/themes)                                | Theme provider for Jupyter configuration and styling      |
+| [Cell](/components/cell)                                    | Single executable code or markdown cell                   |
+| [Notebook](/components/notebook)                            | Full Jupyter notebook with all features                   |
+| [Console](/components/console)                              | Interactive REPL-style console                            |
+| [Terminal](/components/terminal)                            | Full terminal emulator                                    |
+| [Output](/components/output)                                | Display Jupyter outputs (text, images, HTML, etc.)        |
+| [MarimoNotebook](/components/notebook#marimos-own-notebook) | Marimo's own notebook (`@datalayer/jupyter-react/marimo`) |
+
+### Embed and Loading Components
+
+| Component                                | Description                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| [NotebookEmbed](/components/embed)       | A notebook running Python in the browser, in a framed card          |
+| [CellEmbed](/components/embed#cellembed) | A cell running Python in the browser, in a framed card              |
+| [Lazy components](/components/lazy)      | `LazyNotebook`, `LazyCell`... with a skeleton while the stack loads |
 
 ### File & Navigation Components
 
@@ -40,19 +48,22 @@ The main package provides the following components:
 
 ### Kernel Components
 
-| Component                    | Description                      |
-| ---------------------------- | -------------------------------- |
-| [Kernel](/components/kernel) | Kernel management and status     |
-| Kernel Selector              | Select from available kernels    |
-| Kernel Status                | Display kernel connection status |
-| Kernel Variables             | Inspect kernel variables         |
-| Kernel Logs                  | View kernel output logs          |
+| Component                                               | Description                                   |
+| ------------------------------------------------------- | --------------------------------------------- |
+| [Kernel](/components/kernel)                            | Kernel components overview                    |
+| [KernelIndicator](/components/kernel#kernelindicator)   | Display kernel connection and execution state |
+| [KernelSelector](/components/kernel#kernelselector)     | Select from available kernels                 |
+| [KernelActionMenu](/components/kernel#kernelactionmenu) | Interrupt, restart, clear outputs             |
+| [KernelVariables](/components/kernel#kernelvariables)   | Inspect kernel variables                      |
+| [KernelUsage](/components/kernel#kernelusage)           | Kernel CPU and memory usage                   |
+| [Kernels](/components/kernel#kernels)                   | Table of the running kernels                  |
 
 ### UI Components
 
 | Component                                   | Description                          |
 | ------------------------------------------- | ------------------------------------ |
 | [Button](/components/button)                | Jupyter-styled buttons               |
+| [TextInput](/components/textinput)          | Jupyter-styled text input            |
 | [JupyterLab App](/components/jupyterlabapp) | Full JupyterLab as a React component |
 | Commands                                    | Command palette integration          |
 | Dialog                                      | Modal dialogs                        |
@@ -106,7 +117,6 @@ The Jupyter UI components support:
 
 ## Related Packages
 
-- **[@datalayer/docs](/integrations/lexical)** - Rich document editor with Jupyter cells
 - **[@datalayer/jupyter-embed](/deployments/jupyter-embed)** - Easy embedding for any website
 
 <DocCardList />

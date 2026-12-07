@@ -2,6 +2,8 @@
 description: Components for managing Jupyter kernels - monitoring status, selecting kernels, inspecting variables, and controlling kernel lifecycle.
 ---
 
+import { StorybookView } from '@theme/StorybookView';
+
 # ⚙️ Kernel Components
 
 The Kernel components provide a comprehensive set of React components for interacting with Jupyter kernels. These components allow you to monitor kernel status, select and manage kernels, inspect variables, view resource usage, and control the kernel lifecycle.
@@ -25,18 +27,20 @@ The `KernelIndicator` component displays the current state of a kernel connectio
 
 ### Kernel States
 
-| State                      | Icon Color | Description                 |
-| -------------------------- | ---------- | --------------------------- |
-| `connecting`               | Plus icon  | Attempting to connect       |
-| `connected-unknown`        | Light gray | Connected but state unknown |
-| `connected-starting`       | Yellow     | Kernel is starting          |
-| `connected-idle`           | Green      | Kernel is idle and ready    |
-| `connected-busy`           | Orange     | Kernel is executing code    |
-| `connected-terminating`    | White      | Kernel is shutting down     |
-| `connected-restarting`     | Purple     | Kernel is restarting        |
-| `connected-autorestarting` | Hollow red | Kernel auto-restarting      |
-| `connected-dead`           | Red        | Kernel has died             |
-| `disconnecting`            | Brown      | Disconnecting from kernel   |
+| State                      | Glyph                 | Description                 |
+| -------------------------- | --------------------- | --------------------------- |
+| `connecting`               | Blue dot, blinking    | Attempting to connect       |
+| `connected-unknown`        | Muted dot             | Connected but state unknown |
+| `connected-starting`       | Yellow dot, blinking  | Kernel is starting          |
+| `connected-idle`           | Green dot             | Kernel is idle and ready    |
+| `connected-busy`           | Yellow dot, pulsing   | Kernel is executing code    |
+| `connected-terminating`    | Red dot, blinking     | Kernel is shutting down     |
+| `connected-restarting`     | Blue dot, blinking    | Kernel is restarting        |
+| `connected-autorestarting` | Red ring, blinking    | Kernel auto-restarting      |
+| `connected-dead`           | Red dot               | Kernel has died             |
+| `disconnected`             | Muted cross           | No connection               |
+| `disconnecting`            | Neutral dot, blinking | Disconnecting from kernel   |
+| `undefined`                | Muted dot             | No kernel                   |
 
 ### Usage
 
@@ -46,14 +50,26 @@ import { KernelIndicator } from '@datalayer/jupyter-react';
 <KernelIndicator kernel={kernelConnection} label="Python 3" />;
 ```
 
+The indicator is also published on its own, without the rest of the library, as `@datalayer/jupyter-react/kernel-indicator` (with `KERNEL_STATES`, `KERNEL_STATE_LABELS`, `toKernelState` and `renderKernelStateGlyph`).
+
+<StorybookView story="components-kernelindicator--docs" />
+
 ### Props
 
-| Prop      | Type                        | Description                                        |
-| --------- | --------------------------- | -------------------------------------------------- |
-| `kernel`  | `IKernelConnection \| null` | The kernel connection to monitor                   |
-| `label`   | `string`                    | Optional label to display                          |
-| `env`     | `Environment`               | Optional environment information                   |
-| `variant` | `'jupyter' \| 'marimo'`     | Shown as a badge; `marimo` marks a reactive kernel |
+| Prop                        | Type                        | Description                                                                         |
+| --------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| `kernel`                    | `IKernelConnection \| null` | The kernel connection to monitor                                                    |
+| `label`                     | `string`                    | Optional label to display (default `''`)                                            |
+| `overlayTitle`              | `string`                    | Title of the details overlay (default `'Code Sandbox Details'`)                     |
+| `variant`                   | `'jupyter' \| 'marimo'`     | Shown as a badge; `marimo` marks a reactive kernel                                  |
+| `state`                     | `ExecutionState`            | The state to show, for status-only integrations without a connection                |
+| `kernelId`, `kernelName`    | `string`                    | Kernel identity, for status-only integrations without a connection                  |
+| `serverUrl`, `websocketUrl` | `string`                    | Server details, for status-only integrations                                        |
+| `env`                       | `Environment`               | Optional environment information                                                    |
+| `environmentName`           | `string`                    | Environment name shown in the details                                               |
+| `memory`, `cpu`, `gpu`      | `string`                    | Resources shown in the details                                                      |
+| `position`                  | `KernelIndicatorPosition`   | Where the details overlay opens, Primer Tooltip directions (default `'s'`)          |
+| `bordered`                  | `boolean`                   | Border and background on the trigger (default `true`); `false` for toolbars/headers |
 
 ### A Marimo kernel
 
@@ -116,10 +132,11 @@ import { KernelActionMenu } from '@datalayer/jupyter-react';
 
 ### Props
 
-| Prop            | Type            | Description                                  |
-| --------------- | --------------- | -------------------------------------------- |
-| `kernel`        | `Kernel`        | The kernel instance to control               |
-| `outputAdapter` | `OutputAdapter` | Optional output adapter for clearing outputs |
+| Prop             | Type            | Description                                  |
+| ---------------- | --------------- | -------------------------------------------- |
+| `kernel`         | `Kernel`        | The kernel instance to control               |
+| `outputAdapter`  | `OutputAdapter` | Optional output adapter for clearing outputs |
+| `onClearOutputs` | `() => void`    | Optional callback for **Clear outputs**      |
 
 ## KernelInspector
 
@@ -153,9 +170,16 @@ import { KernelVariables } from '@datalayer/jupyter-react';
 
 ### Props
 
-| Prop     | Type     | Description                           |
-| -------- | -------- | ------------------------------------- |
-| `kernel` | `Kernel` | The kernel whose variables to display |
+| Prop          | Type                                | Description                                                             |
+| ------------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| `kernel`      | `Kernel`                            | A jupyter-react kernel                                                  |
+| `connection`  | `IKernelConnection \| null`         | Or a kernel connection                                                  |
+| `execute`     | `KernelVariablesExecutor`           | Or anything that runs code and returns what it printed (e.g. a sandbox) |
+| `language`    | `string`                            | The language `execute` runs (default `python`)                          |
+| `autoRefresh` | `boolean`                           | Refresh after each execution on the kernel (default `true`)             |
+| `showModules` | `boolean`                           | List modules too (default `false`; a toggle shows them)                 |
+| `renderers`   | `readonly KernelVariableRenderer[]` | Renderers tried before the registered ones                              |
+| `maxHeight`   | `number \| string`                  | The list's height; it scrolls past it                                   |
 
 ## KernelUsage
 

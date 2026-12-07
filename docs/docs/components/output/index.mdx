@@ -2,6 +2,8 @@
 description: Output component for displaying code execution results
 ---
 
+import { StorybookView } from '@theme/StorybookView';
+
 # 📊 Output
 
 The `Output` component displays the results of code execution, supporting rich output types including text, HTML, images, plots, and IPyWidgets.
@@ -9,6 +11,8 @@ The `Output` component displays the results of code execution, supporting rich o
 ## Overview
 
 The Output component is a versatile display area that renders execution results from Jupyter kernels. It can work standalone or be combined with an editor to create interactive code execution experiences.
+
+<StorybookView story="components-output--docs" />
 
 ## Installation
 
@@ -49,25 +53,30 @@ function App() {
 
 ## Props
 
-| Prop                          | Type                         | Default         | Description                          |
-| ----------------------------- | ---------------------------- | --------------- | ------------------------------------ |
-| `code`                        | `string`                     | `''`            | The code to execute                  |
-| `autoRun`                     | `boolean`                    | `false`         | Automatically run code on mount      |
-| `showEditor`                  | `boolean`                    | `false`         | Show code editor above output        |
-| `showControl`                 | `boolean`                    | `true`          | Show run/stop control buttons        |
-| `showKernelProgressBar`       | `boolean`                    | `true`          | Show kernel execution progress       |
-| `outputs`                     | `IOutput[]`                  | Default message | Initial outputs to display           |
-| `kernel`                      | `Kernel`                     | Default kernel  | Specific kernel to use               |
-| `lumino`                      | `boolean`                    | `true`          | Use Lumino widget rendering          |
-| `disableRun`                  | `boolean`                    | `false`         | Disable code execution               |
-| `executeTrigger`              | `number`                     | `0`             | Trigger execution when changed       |
-| `clearTrigger`                | `number`                     | `0`             | Trigger output clear when changed    |
-| `toolbarPosition`             | `'up' \| 'middle' \| 'none'` | `'up'`          | Position of the toolbar              |
-| `suppressCodeExecutionErrors` | `boolean`                    | `false`         | Suppress error outputs               |
-| `codePre`                     | `string`                     | -               | Code to run before main code         |
-| `insertText`                  | `function`                   | -               | Function to insert text into editor  |
-| `onExecutionPhaseChanged`     | `function`                   | -               | Callback for execution phase changes |
-| `receipt`                     | `string`                     | -               | String to match for grade success    |
+| Prop                          | Type                         | Default         | Description                                       |
+| ----------------------------- | ---------------------------- | --------------- | ------------------------------------------------- |
+| `code`                        | `string`                     | `''`            | The code to execute                               |
+| `autoRun`                     | `boolean`                    | `false`         | Automatically run code on mount                   |
+| `showEditor`                  | `boolean`                    | `false`         | Show code editor above output                     |
+| `showControl`                 | `boolean`                    | `true`          | Show run/stop control buttons                     |
+| `showKernelProgressBar`       | `boolean`                    | `true`          | Show kernel execution progress                    |
+| `outputs`                     | `IOutput[]`                  | Default message | Initial outputs to display                        |
+| `kernel`                      | `Kernel`                     | Default kernel  | Specific kernel to use                            |
+| `lumino`                      | `boolean`                    | `true`          | Use Lumino widget rendering                       |
+| `disableRun`                  | `boolean`                    | `false`         | Disable code execution                            |
+| `executeTrigger`              | `number`                     | `0`             | Trigger execution when changed                    |
+| `clearTrigger`                | `number`                     | `0`             | Trigger output clear when changed                 |
+| `toolbarPosition`             | `'up' \| 'middle' \| 'none'` | `'up'`          | Position of the toolbar                           |
+| `suppressCodeExecutionErrors` | `boolean`                    | `false`         | Suppress error outputs                            |
+| `codePre`                     | `string`                     | -               | Code to run before main code                      |
+| `insertText`                  | `function`                   | -               | Function to insert text into editor               |
+| `onExecutionPhaseChanged`     | `function`                   | -               | Callback for execution phase changes              |
+| `receipt`                     | `string`                     | -               | String to match for grade success                 |
+| `renderTrigger`               | `number`                     | `0`             | Repaint the outputs when changed, without running |
+| `id`                          | `string`                     | Generated       | Id of the output, shared with its store           |
+| `adapter`                     | `OutputAdapter`              | -               | An existing adapter to render                     |
+| `model`                       | `IOutputAreaModel`           | -               | An existing output area model                     |
+| `variant`                     | `'jupyter' \| 'marimo'`      | Kernel's own    | `marimo` makes the output reactive on its kernel  |
 
 ## Examples
 

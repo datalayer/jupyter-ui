@@ -1,0 +1,38 @@
+---
+description: Lazy-loaded Notebook, Cell, Console, Terminal, Output and Viewer, with a skeleton while the Jupyter stack loads.
+---
+
+# ⏳ Lazy Loading
+
+`@datalayer/jupyter-react/lazy` wraps the main components in `React.lazy` and `Suspense`: the Jupyter stack is fetched when a component first renders, and a skeleton shows meanwhile. Each takes the props of the component it wraps, plus two of its own.
+
+| Component      | Wraps      | Default `skeletonHeight` |
+| -------------- | ---------- | ------------------------ |
+| `LazyNotebook` | `Notebook` | `'400px'`                |
+| `LazyCell`     | `Cell`     | `'150px'`                |
+| `LazyConsole`  | `Console`  | `'300px'`                |
+| `LazyTerminal` | `Terminal` | `'300px'`                |
+| `LazyOutput`   | `Output`   | `'100px'`                |
+| `LazyViewer`   | `Viewer`   | `'300px'`                |
+
+```tsx
+import { JupyterReactTheme } from '@datalayer/jupyter-react';
+import { LazyNotebook } from '@datalayer/jupyter-react/lazy';
+
+<JupyterReactTheme>
+  <LazyNotebook
+    id="lazy-notebook"
+    path="example.ipynb"
+    skeletonHeight="600px"
+  />
+</JupyterReactTheme>;
+```
+
+## Props
+
+| Prop             | Type              | Description                                   |
+| ---------------- | ----------------- | --------------------------------------------- |
+| `fallback`       | `React.ReactNode` | Shown while loading, in place of the skeleton |
+| `skeletonHeight` | `string`          | Height of the skeleton loader                 |
+
+The `...Raw` variants (`LazyNotebookRaw`, `LazyCellRaw`...) are the bare `React.lazy` components, for your own `Suspense` boundary; `JupyterSkeleton` is the skeleton itself (`height`, `componentType`).
