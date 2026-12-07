@@ -33,8 +33,8 @@
   },
   "devDependencies": {
     "@babel/plugin-proposal-class-properties": "^7.18.6",
-    "@babel/preset-env": "^7.19.4",
-    "@babel/preset-react": "^7.18.6",
+    "@babel/preset-env": "^7.29.17",
+    "@babel/preset-react": "^7.29.17",
     "@types/react": "19.2.18",
     "babel-loader": "^9.1.2",
     "css-loader": "^6.9.1",
