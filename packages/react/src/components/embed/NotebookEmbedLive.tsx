@@ -16,11 +16,11 @@ import { Button } from '@primer/react';
 import { PlayIcon } from '@primer/octicons-react';
 import type { INotebookContent } from '@jupyterlab/nbformat';
 import { Box } from '@datalayer/primer-addons';
-import { useJupyter } from '../../jupyter/JupyterUse';
 import { JupyterReactTheme } from '../../theme/JupyterReactTheme';
 import { Notebook } from '../notebook/Notebook';
 import { useNotebookStore } from '../notebook/NotebookState';
 import { EmbedLoading } from './EmbedLoading';
+import { useBrowserKernel } from './useBrowserKernel';
 
 export type NotebookEmbedLiveProps = {
   id: string;
@@ -33,13 +33,20 @@ export const NotebookEmbedLive = ({
   nbformat,
   height,
 }: NotebookEmbedLiveProps): JSX.Element => {
-  const { serviceManager, defaultKernel } = useJupyter({
-    lite: true,
-    startDefaultKernel: true,
-  });
+  // A kernel in the browser, of this notebook's own: never the host's server.
+  const { serviceManager, kernel, error } = useBrowserKernel();
   const notebookStore = useNotebookStore();
-  if (!serviceManager || !defaultKernel) {
-    return <EmbedLoading height={height} label="Starting Python" />;
+  if (!serviceManager || !kernel) {
+    return (
+      <EmbedLoading
+        height={height}
+        label={
+          error
+            ? `Python could not start in this browser: ${error}`
+            : 'Starting Python'
+        }
+      />
+    );
   }
   return (
     <JupyterReactTheme useBaseStyles={false}>
@@ -63,7 +70,7 @@ export const NotebookEmbedLive = ({
       </Box>
       <Notebook
         id={id}
-        kernel={defaultKernel}
+        kernel={kernel}
         serviceManager={serviceManager}
         nbformat={nbformat}
         height={height}

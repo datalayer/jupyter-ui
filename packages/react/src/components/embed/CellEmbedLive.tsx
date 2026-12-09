@@ -13,10 +13,10 @@
 
 import type { JSX } from 'react';
 import { Box } from '@datalayer/primer-addons';
-import { useJupyter } from '../../jupyter/JupyterUse';
 import { JupyterReactTheme } from '../../theme/JupyterReactTheme';
 import { Cell } from '../cell/Cell';
 import { EmbedLoading } from './EmbedLoading';
+import { useBrowserKernel } from './useBrowserKernel';
 
 export type CellEmbedLiveProps = {
   id: string;
@@ -31,22 +31,24 @@ export const CellEmbedLive = ({
   height,
   autoStart,
 }: CellEmbedLiveProps): JSX.Element => {
-  const { defaultKernel } = useJupyter({
-    lite: true,
-    startDefaultKernel: true,
-  });
-  if (!defaultKernel) {
-    return <EmbedLoading height={height} label="Starting Python" />;
+  // A kernel in the browser, of this cell's own: never the host's server.
+  const { kernel, error } = useBrowserKernel();
+  if (!kernel) {
+    return (
+      <EmbedLoading
+        height={height}
+        label={
+          error
+            ? `Python could not start in this browser: ${error}`
+            : 'Starting Python'
+        }
+      />
+    );
   }
   return (
     <JupyterReactTheme useBaseStyles={false}>
       <Box sx={{ minHeight: height }}>
-        <Cell
-          id={id}
-          source={source}
-          kernel={defaultKernel}
-          autoStart={autoStart}
-        />
+        <Cell id={id} source={source} kernel={kernel} autoStart={autoStart} />
       </Box>
     </JupyterReactTheme>
   );
