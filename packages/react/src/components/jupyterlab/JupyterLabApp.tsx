@@ -4,6 +4,10 @@
  * MIT License
  */
 
+import {
+  SERVER_TRANSLATOR_CONNECTOR_PLUGIN_ID,
+  translatorConnectorLessPlugin,
+} from '../../jupyter/services/TranslatorConnectorLess';
 import { memo, useState, useEffect, useMemo, useRef } from 'react';
 import { Box } from '@datalayer/primer-addons';
 import { JupyterLab } from '@jupyterlab/application';
@@ -99,7 +103,11 @@ const JupyterLabAppComponent = (props: JupyterLabAppProps) => {
       const adapter = new JupyterLabAppAdapter({
         PluginType,
         devMode,
-        disabledPlugins,
+        // With no server, the translations are answered here: the server's connector would fail, and with it
+        // the translator and every plugin that needs one.
+        disabledPlugins: serverless
+          ? [...disabledPlugins, SERVER_TRANSLATOR_CONNECTOR_PLUGIN_ID]
+          : disabledPlugins,
         headless,
         height,
         hostId,
@@ -110,7 +118,9 @@ const JupyterLabAppComponent = (props: JupyterLabAppProps) => {
         onPlugin,
         pluginId,
         pluginPromises: defaultExtensionPromises,
-        plugins,
+        plugins: serverless
+          ? [...plugins, { default: translatorConnectorLessPlugin }]
+          : plugins,
         position,
         serverless,
         serviceManager,

@@ -44,6 +44,7 @@ import {
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { PromiseDelegate, ReadonlyJSONObject } from '@lumino/coreutils';
 import { ISignal, Signal } from '@lumino/signaling';
+import { SETTING_SCHEMAS_LESS } from './settingSchemasLess';
 
 const WORKSPACE_JSON = `{
   "data": {
@@ -191,6 +192,10 @@ export class ContentsManagerLess implements Contents.IManager {
   dispose(): void {}
 }
 
+/**
+ * No kernels, with no server to run them. Listing, finding or stopping one is answered at once (there is none):
+ * a promise left pending would hold whoever awaits it, a notebook looking for its kernel for one, for ever.
+ */
 export class KernelManagerLess implements IKernelManager {
   runningChanged: ISignal<IKernelManager, IModel[]> = new Signal(this);
   connectionFailure: ISignal<IKernelManager, ServerConnection.NetworkError> =
@@ -209,7 +214,7 @@ export class KernelManagerLess implements IKernelManager {
     return [].values();
   }
   refreshRunning(): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   startNew(
     createOptions?: Partial<Pick<IModel, 'name'>> | undefined,
@@ -219,16 +224,16 @@ export class KernelManagerLess implements IKernelManager {
     return new Promise(() => {});
   }
   findById(id: string): Promise<IModel | undefined> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   connectTo(options: IKernelConnection.IOptions): IKernelConnection {
     return '' as any;
   }
   shutdown(id: string): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   shutdownAll(): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   dispose(): void {}
 }
@@ -248,7 +253,7 @@ export class KernelspecManagerLess implements IKernelspecManager {
     this.serverSettings = serverSettings;
   }
   refreshSpecs(): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   dispose(): void {}
 }
@@ -279,10 +284,10 @@ export class SessionManagerLess implements ISessionManager {
     return new Promise(() => {});
   }
   findById(id: string): Promise<ISessionModel | undefined> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   findByPath(path: string): Promise<ISessionModel | undefined> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   connectTo(
     options: Omit<
@@ -293,16 +298,16 @@ export class SessionManagerLess implements ISessionManager {
     return '' as any;
   }
   shutdown(id: string): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   shutdownAll(): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   refreshRunning(): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   stopIfNeeded(path: string): Promise<void> {
-    return new Promise(() => {});
+    return Promise.resolve(undefined);
   }
   dispose(): void {}
 }
@@ -334,58 +339,37 @@ export class SettingManagerLess
   implements Setting.IManager
 {
   serverSettings: ServerConnection.ISettings;
+  /** The settings saved in this page: with no server, they live as long as it. */
+  private _saved = new Map<string, string>();
   constructor(serverSettings: ServerConnection.ISettings) {
     super({ serverSettings });
     this.serverSettings = serverSettings;
   }
+  /** A plugin's settings, answered here: no server is asked. A plugin with no schema here has no defaults. */
   fetch(id: string): Promise<ISettingRegistry.IPlugin> {
-    /*
-    const PLUGIN: ISettingRegistry.IPlugin = {
+    const raw = this._saved.get(id) ?? '{}';
+    return Promise.resolve({
       id,
-      data: {
-        composite: {},
-        user: {},
-      },
-      raw: '',
-      schema: {
-        type: 'object',
-      },
+      data: { composite: {}, user: {} },
+      raw,
+      schema: SETTING_SCHEMAS_LESS[id] ?? { type: 'object' },
       version: '',
-    };
-    return new Promise<ISettingRegistry.IPlugin>((resolve) => resolve(PLUGIN));
-    */
-    return super.fetch(id);
+    });
   }
-  list(
-    query?: 'ids' | undefined
+  /** The plugins whose defaults are known here: the registry loads them before any plugin asks. */
+  async list(
+    _query?: 'ids' | undefined
   ): Promise<{ ids: string[]; values: ISettingRegistry.IPlugin[] }> {
-    /*
-    const PLUGIN: ISettingRegistry.IPlugin = {
-      id: 'id',
-      data: {
-        composite: {},
-        user: {},
-      },
-      raw: '',
-      schema: {
-        type: 'object',
-      },
-      version: '',
-    };
-    return new Promise<{ ids: string[]; values: ISettingRegistry.IPlugin[]; }>((resolve) => resolve({
-      ids: [PLUGIN.id],
-      values: [PLUGIN],
-    }));
-    */
-    return super.list(query);
+    const ids = Object.keys(SETTING_SCHEMAS_LESS);
+    return { ids, values: await Promise.all(ids.map(id => this.fetch(id))) };
   }
   save(id: string, raw: string): Promise<void> {
-    //    return super.save(id, raw);
-    return new Promise(() => {});
+    this._saved.set(id, raw);
+    return Promise.resolve();
   }
-  remove(id: string): Promise<any> {
-    //    return super.remove(id);
-    return new Promise(() => {});
+  remove(id: string): Promise<void> {
+    this._saved.delete(id);
+    return Promise.resolve();
   }
 }
 
@@ -448,13 +432,12 @@ export class WorkspaceManagerLess
       resolve => resolve(w)
     );
   }
-  remove(id: string): Promise<void> {
-    //    return new Promise(() => {});
-    return super.remove(id);
+  /** With no server, a workspace is not kept: removing or saving one asks nobody. */
+  remove(_id: string): Promise<void> {
+    return Promise.resolve();
   }
-  save(id: string, workspace: Workspace.IWorkspace): Promise<void> {
-    //    return new Promise(() => {});
-    return super.save(id, workspace);
+  save(_id: string, _workspace: Workspace.IWorkspace): Promise<void> {
+    return Promise.resolve();
   }
 }
 
@@ -495,14 +478,8 @@ export class ServiceManagerLess implements ServiceManager.IManager {
   workspaces: Workspace.IManager;
   nbconvert: NbConvert.IManager;
   constructor(serverSettings?: ServerConnection.ISettings) {
-    this.serverSettings =
-      serverSettings ??
-      ServerConnection.makeSettings({
-        baseUrl: 'https://core1.datalayer.run/api/jupyter-server',
-        wsUrl: 'wss://core1.datalayer.run/api/jupyter-server',
-        token:
-          '60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6',
-      });
+    // No server is asked: the settings are the page's, for the managers that read them.
+    this.serverSettings = serverSettings ?? ServerConnection.makeSettings();
     this.contents = new ContentsManagerLess(this.serverSettings);
     this.kernels = new KernelManagerLess(this.serverSettings);
     this.kernelspecs = new KernelspecManagerLess(this.serverSettings);

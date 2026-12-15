@@ -45,7 +45,11 @@ export class JupyterLabAppAdapter {
     if (
       mod &&
       typeof mod === 'object' &&
-      typeof (mod as any).hasOwnProperty !== 'function'
+      // A module namespace has no `hasOwnProperty`, which JupyterLab calls; a
+      // module written as `{ default: plugin }` has no `__esModule`, without
+      // which JupyterLab registers the wrapper in place of the plugin.
+      (typeof (mod as any).hasOwnProperty !== 'function' ||
+        ('default' in mod && !('__esModule' in mod)))
     ) {
       const normalized = { ...(mod as Record<string, unknown>) } as Record<
         string,
@@ -135,8 +139,13 @@ export class JupyterLabAppAdapter {
       pluginPromises: extensionPromises = [],
       mimeRendererPromises: mimeExtensionPromises = [],
       devMode,
+      serverless,
       serviceManager,
     } = props;
+    // Hidden and with no server, JupyterLab has no theme: its stylesheets are the server's, and one that does not
+    // load opens an error dialog over the page. The page's light and dark are its own, which the theme plugin
+    // would write over on the body.
+    const themeless = Boolean(headless && serverless);
     const mimeExtensionResolved = await Promise.all(mimeExtensionPromises);
     mimeExtensions.push(...mimeExtensionResolved);
     const normalizedMimeExtensions = mimeExtensions.map(mod =>
@@ -377,7 +386,9 @@ export class JupyterLabAppAdapter {
       },
     };
     extensions.push(resolverStub as any);
-    extensions.push(themeLoadGuard as any);
+    if (!themeless) {
+      extensions.push(themeLoadGuard as any);
+    }
     extensions.push(notebookRestoreGuard as any);
     extensions.push(routerNavigateGuard as any);
     // Disable the splash plugin entirely when `nosplash` is requested.
@@ -418,6 +429,12 @@ export class JupyterLabAppAdapter {
     // itself meaningless embedded.
     if (headless) {
       disabledPlugins.push('@jupyterlab/apputils-extension:notification');
+    }
+    if (themeless) {
+      disabledPlugins.push(
+        '@jupyterlab/apputils-extension:themes',
+        '@jupyterlab/apputils-extension:themes-palette-menu'
+      );
     }
     const disabledPluginsSet = new Set(disabledPlugins);
     extensionResolved.forEach(ext => {
