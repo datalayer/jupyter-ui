@@ -31,8 +31,6 @@ dependencies = [
     # The kernels `serve` starts, and the default one they run.
     "ipykernel>=6",
     "jupyter_server>=2.10,<3",
-    # The server extension (`jupyter_react.serverapplication`), imported with the package.
-    "jupyterlab_server>=2.25",
     "typer>=0.12",
     "uvicorn>=0.30.0",
 ]
@@ -43,10 +41,7 @@ test = [
     "coverage",
     "httpx>=0.27",
     "pytest",
-    "pytest-asyncio",
     "pytest-cov",
-    "pytest-jupyter",
-    "pytest-tornasync",
 ]
 
 # The command: `jupyter-react serve` serves the notebooks of a directory.
@@ -62,8 +57,6 @@ path = "jupyter_react/__version__.py"
 
 [tool.hatch.build]
 artifacts = [
-  "jupyter_react/static",
-  "jupyter_react/templates",
   # The interface of `jupyter-react serve`, built by `npm run build` in app/.
   "share/datalayer/reactor/apps/jupyter-react",
 ]
@@ -76,5 +69,3 @@ exclude = [".github", "binder", ".yarn"]
 [tool.hatch.build.targets.wheel.shared-data]
 # Where the reactor's `find_ui` looks for an installed interface.
 "share/datalayer/reactor/apps/jupyter-react" = "share/datalayer/reactor/apps/jupyter-react"
-"jupyter-config/server-config" = "etc/jupyter/jupyter_server_config.d"
-"jupyter-config/nb-config" = "etc/jupyter/jupyter_notebook_config.d"

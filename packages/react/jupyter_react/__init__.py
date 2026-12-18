@@ -2,14 +2,12 @@
 #
 # MIT License
 
-from typing import Any, Dict, List
+"""Jupyter React: the `jupyter-react` command and its host.
+
+The package installs a command (`jupyter-react serve`), and nothing into
+Jupyter: no server extension and no JupyterLab extension.
+"""
 
 from .__version__ import __version__
-from .serverapplication import JupyterReactExtensionApp
 
-
-def _jupyter_server_extension_points() -> List[Dict[str, Any]]:
-    return [{
-        "module": "jupyter_react",
-        "app": JupyterReactExtensionApp,
-    }]
+__all__ = ["__version__"]
