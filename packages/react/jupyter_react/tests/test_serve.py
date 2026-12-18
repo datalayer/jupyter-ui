@@ -175,3 +175,33 @@ def test_saves_at_once_each_write_a_file_of_their_own(served):
         list(pool.map(lambda _: store.put(path, content), range(40)))
     assert store.get(path)["content"] == content
     assert not [left for left in served.rglob(".*.tmp")]
+
+
+def test_examples_are_listed_and_opened_as_a_copy_in_the_directory(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    examples = client.get("/notebooks").json()["examples"]
+    assert [entry["path"] for entry in examples] == ["data-analysis.ipynb", "getting-started.ipynb", "rich-outputs.ipynb"]
+    assert all(entry["title"] and entry["cells"] for entry in examples)
+    first = client.post("/notebooks", json={"example": "getting-started.ipynb"})
+    again = client.post("/notebooks", json={"example": "getting-started.ipynb"})
+    assert (first.status_code, first.json()["path"]) == (201, "getting-started.ipynb")
+    assert (again.status_code, again.json()["path"]) == (201, "getting-started-2.ipynb")
+    assert (served / "getting-started.ipynb").is_file()
+    assert client.post("/notebooks", json={"example": "../storage.py"}).status_code == 404
+    # Only a listed name is an example, in any platform's spelling of a path.
+    for name in ("..\\private.ipynb", "C:\\private\\secret.ipynb", "../examples/getting-started.ipynb"):
+        assert client.post("/notebooks", json={"example": name}).status_code == 404
+    assert client.post("/notebooks", json={}).status_code == 422
+
+
+def test_examples_opened_at_once_each_get_a_copy_of_their_own(served):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from jupyter_react.storage import NotebookStore
+
+    storage = NotebookStore(served)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        copies = list(pool.map(lambda _: storage.create_from_example("rich-outputs.ipynb")["path"], range(8)))
+    assert len(set(copies)) == 8
+    assert sorted(path.name for path in served.glob("rich-outputs*.ipynb")) == sorted(copies)
+    assert not list(served.glob(".*.tmp"))

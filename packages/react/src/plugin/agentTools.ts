@@ -29,6 +29,8 @@ export const NOTEBOOKS_COMMANDS = {
   create: 'notebooks.create',
   save: 'notebooks.save',
   close: 'notebooks.close',
+  listExamples: 'notebooks.listExamples',
+  openExample: 'notebooks.openExample',
 } as const;
 
 /** The command a notebook tool's operation runs as: `notebooks.insertCell`. */
@@ -47,12 +49,24 @@ const PATH_PARAMETERS = {
   required: ['path'],
 };
 
+const EXAMPLE_PARAMETERS = {
+  type: 'object',
+  properties: {
+    name: {
+      type: 'string',
+      description:
+        "The example's file name, ending in `.ipynb`, as notebooks_list_examples lists it.",
+    },
+  },
+  required: ['name'],
+};
+
 export const NOTEBOOKS_AGENT_TOOLS = defineAgentTools({
   id: NOTEBOOKS_TOOLS_NAME,
   version: '1.0.0',
   name: 'Notebooks',
   description:
-    'Find, open, create and save the Jupyter notebooks of the served directory, and read, write and run the cells of the open one.',
+    'Find, open, create and save the Jupyter notebooks of the served directory, start from an example, and read, write and run the cells of the open one.',
   plugin: '@datalayer/jupyter-react/plugin',
   commands: [
     {
@@ -75,6 +89,20 @@ export const NOTEBOOKS_AGENT_TOOLS = defineAgentTools({
       description:
         'Create an empty notebook at a path that does not exist yet, and open it.',
       parameters: PATH_PARAMETERS,
+    },
+    {
+      name: 'notebooks_list_examples',
+      command: NOTEBOOKS_COMMANDS.listExamples,
+      description:
+        'The example notebooks that come with the command (file name, title, cell count). Opening one writes a copy in the served directory.',
+      annotations: { readOnlyHint: true },
+    },
+    {
+      name: 'notebooks_open_example',
+      command: NOTEBOOKS_COMMANDS.openExample,
+      description:
+        'Open an example: a copy of it is created in the served directory under a free name, and opened. Its path is returned.',
+      parameters: EXAMPLE_PARAMETERS,
     },
     {
       name: 'notebooks_save_notebook',

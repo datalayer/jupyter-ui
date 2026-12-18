@@ -14,10 +14,15 @@
  * {@link notebookIdOf} its path, so the notebook tools reach it in the
  * notebook store by that id.
  *
+ * A notebook of the reader's spaces, opened here ({@link openSpaceNotebook}),
+ * is open under `space/<id>` and saved back to its space; it is not a file of
+ * the served directory.
+ *
  * @module plugin/store
  */
 
 import type { INotebookContent } from '@jupyterlab/nbformat';
+import type { OpenArtifactRequest } from '@datalayer/reactor';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { notebookStore } from '../components/notebook/NotebookState';
@@ -47,6 +52,8 @@ export type NotebooksState = {
   /** The served directory, as the server says it. */
   directory?: string;
   entries: NotebookEntry[];
+  /** The examples the command ships: each opens as a copy in the directory ({@link openExample}); `path` is the example's file name. */
+  examples: NotebookEntry[];
   loading: boolean;
   error?: string;
   /** The open notebook's path. */
@@ -61,10 +68,28 @@ export type NotebooksState = {
   savedAt?: Date;
   saving: boolean;
   saveError?: string;
+  /** When the open notebook came from one of the reader's spaces: which, and whether Save writes to it. */
+  space?: SpaceOrigin;
 };
+
+/** Where a notebook opened from a space came from. */
+export type SpaceOrigin = {
+  /** The notebook's name in the space. */
+  title: string;
+  /** The space's name. */
+  name: string;
+  /** The notebook's id in the space. */
+  artifact: string;
+  /** Whether Save writes it back to the space; else the notebook here is a copy. */
+  saves: boolean;
+};
+
+/** How the open notebook of a space is written back; none for a copy, or a file. */
+let spaceWrite: ((content: unknown) => Promise<void>) | undefined;
 
 export const notebooksStore = createStore<NotebooksState>(() => ({
   entries: [],
+  examples: [],
   loading: false,
   saving: false,
   dirty: false,
@@ -112,7 +137,7 @@ export function configureNotebooks(options: {
   });
 }
 
-/** The served directory's notebooks, fetched again. */
+/** The served directory's notebooks, and the examples, fetched again. */
 export async function loadNotebooks(): Promise<NotebookEntry[]> {
   notebooksStore.setState({ loading: true, error: undefined });
   try {
@@ -125,9 +150,11 @@ export async function loadNotebooks(): Promise<NotebookEntry[]> {
     const body = (await response.json()) as {
       directory: string;
       notebooks: NotebookEntry[];
+      examples: NotebookEntry[];
     };
     notebooksStore.setState({
       entries: body.notebooks,
+      examples: body.examples,
       directory: body.directory,
       loading: false,
     });
@@ -178,6 +205,11 @@ let opening = 0;
  * not is written first. A save that fails throws, and the notebook stays.
  */
 async function saveBeforeLeaving(): Promise<void> {
+  const { space } = getNotebooksState();
+  if (space && !space.saves) {
+    // A copy has nowhere to go: what was typed in it goes with it.
+    return;
+  }
   checkOpenNotebookDirty();
   if (getNotebooksState().dirty && openAdapter()?.model) {
     await saveOpenNotebook();
@@ -207,6 +239,7 @@ export async function openNotebook(path: string): Promise<void> {
       return;
     }
     baseline = undefined;
+    spaceWrite = undefined;
     notebooksStore.setState({
       open: path,
       content: body.content,
@@ -214,6 +247,7 @@ export async function openNotebook(path: string): Promise<void> {
       savedAt: undefined,
       saveError: undefined,
       dirty: false,
+      space: undefined,
     });
   } catch (error) {
     if (request === opening) {
@@ -233,6 +267,7 @@ export async function closeNotebook(): Promise<void> {
     return;
   }
   baseline = undefined;
+  spaceWrite = undefined;
   notebooksStore.setState({
     open: undefined,
     content: undefined,
@@ -240,6 +275,59 @@ export async function closeNotebook(): Promise<void> {
     savedAt: undefined,
     saveError: undefined,
     dirty: false,
+    space: undefined,
+  });
+}
+
+/** The folder a notebook of a space is open under: `space/<artifact id>`. */
+export const SPACE_FOLDER = 'space';
+
+/**
+ * Open a notebook of the reader's spaces, as the reactor's `ArtifactOpeners`
+ * hands it: its unsaved changes to the open notebook written first, then its
+ * nbformat read and shown, on the host's kernels like any other. Save writes
+ * it back through the request's `write`; a request without one opens a copy,
+ * and the page says so.
+ *
+ * Rejects with a sentence when the content is not a notebook.
+ */
+export async function openSpaceNotebook(
+  request: OpenArtifactRequest
+): Promise<void> {
+  if (getNotebooksState().open === `${SPACE_FOLDER}/${request.id}`) {
+    // Already open: reading it again would replace what the editor holds,
+    // and its changes would no longer be seen as unsaved.
+    notebooksStore.setState({ openError: undefined });
+    return;
+  }
+  const asked = ++opening;
+  await saveBeforeLeaving();
+  const content = (await request.content.read()) as INotebookContent;
+  if (
+    !content ||
+    typeof content !== 'object' ||
+    !Array.isArray(content.cells)
+  ) {
+    throw new Error('This notebook has no cells to show: it is not nbformat.');
+  }
+  if (asked !== opening) {
+    return;
+  }
+  baseline = undefined;
+  spaceWrite = request.content.write;
+  notebooksStore.setState({
+    open: `${SPACE_FOLDER}/${request.id}`,
+    content,
+    openError: undefined,
+    savedAt: undefined,
+    saveError: undefined,
+    dirty: false,
+    space: {
+      title: request.name?.trim() || 'Untitled notebook',
+      name: request.location?.name ?? request.location?.handle ?? 'Your space',
+      artifact: request.id,
+      saves: spaceWrite !== undefined,
+    },
   });
 }
 
@@ -259,6 +347,33 @@ export async function createNotebook(path: string): Promise<NotebookEntry> {
   return entry;
 }
 
+/**
+ * Open an example: a copy of it is written in the served directory, under
+ * the first free name, so its code runs beside the directory's files; the
+ * list is read again and the copy opened. The example itself is unchanged.
+ */
+export async function openExample(name: string): Promise<NotebookEntry> {
+  // Asked now: a notebook opened, or closed, while the copy is being written
+  // is the newer choice, and the copy is then listed without being opened.
+  const asked = ++opening;
+  const response = await fetch(api(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ example: name }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Could not open the example ${name}: ${await failure(response)}`
+    );
+  }
+  const entry = (await response.json()) as NotebookEntry;
+  await loadNotebooks();
+  if (asked === opening) {
+    await openNotebook(entry.path);
+  }
+  return entry;
+}
+
 /** The open notebook's editor, once it has registered in the notebook store. */
 export function openAdapter() {
   const { open } = getNotebooksState();
@@ -273,6 +388,10 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
   const model = openAdapter()?.model;
   if (!open || !model) {
     throw new Error('No notebook is open to save.');
+  }
+  const { space } = getNotebooksState();
+  if (space) {
+    return saveToSpace(open, space, JSON.stringify(model.toJSON()));
   }
   notebooksStore.setState({ saving: true, saveError: undefined });
   try {
@@ -307,6 +426,44 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
     notebooksStore.setState({
       saving: false,
       saveError: String((error as Error).message ?? error),
+    });
+    throw error;
+  }
+}
+
+/** Write the open notebook of a space back to it; what it answers for the list is an entry of its own. */
+async function saveToSpace(
+  open: string,
+  space: SpaceOrigin,
+  content: string
+): Promise<NotebookEntry> {
+  const entry: NotebookEntry = {
+    path: open,
+    name: space.title,
+    folder: SPACE_FOLDER,
+    size: content.length,
+    modified: new Date().toISOString(),
+    title: space.title,
+    cells: null,
+  };
+  if (!spaceWrite) {
+    const error = `This notebook is a copy from ${space.name}: there is nowhere to save it.`;
+    notebooksStore.setState({ saveError: error });
+    throw new Error(error);
+  }
+  notebooksStore.setState({ saving: true, saveError: undefined });
+  try {
+    await spaceWrite(JSON.parse(content));
+    if (getNotebooksState().open === open) {
+      baseline = content;
+    }
+    notebooksStore.setState({ saving: false, savedAt: new Date() });
+    checkOpenNotebookDirty();
+    return entry;
+  } catch (error) {
+    notebooksStore.setState({
+      saving: false,
+      saveError: `Not saved to ${space.name}: ${String((error as Error).message ?? error)}`,
     });
     throw error;
   }

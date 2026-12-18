@@ -26,6 +26,7 @@ import {
   loadNotebooks,
   notebookIdOf,
   openAdapter,
+  openExample,
   openNotebook,
   saveOpenNotebook,
   whenOpenNotebookReady,
@@ -42,6 +43,16 @@ const pathOf = (argument: { path?: unknown } | undefined): string => {
     );
   }
   return path;
+};
+
+const exampleOf = (argument: { name?: unknown } | undefined): string => {
+  const name = typeof argument?.name === 'string' ? argument.name.trim() : '';
+  if (!name) {
+    throw new Error(
+      'Which example? Pass its `name`, as notebooks_list_examples lists it.'
+    );
+  }
+  return name;
 };
 
 /** The open notebook's id, once its editor is ready; a sentence when none is open. */
@@ -94,6 +105,34 @@ export function registerNotebookCommands(
       category: 'Notebooks',
       execute: async argument => {
         const entry = await createNotebook(pathOf(argument));
+        await whenOpenNotebookReady();
+        return { ok: true, path: entry.path };
+      },
+    }),
+    registerCommand<void, unknown>({
+      id: NOTEBOOKS_COMMANDS.listExamples,
+      name: 'List the examples',
+      description:
+        'The example notebooks; one opens as a copy in the directory',
+      category: 'Notebooks',
+      execute: async () => {
+        await loadNotebooks();
+        return {
+          examples: getNotebooksState().examples.map(example => ({
+            name: example.path,
+            title: example.title,
+            cells: example.cells,
+          })),
+        };
+      },
+    }),
+    registerCommand<{ name?: string } | undefined, unknown>({
+      id: NOTEBOOKS_COMMANDS.openExample,
+      name: 'Open an example',
+      description: 'Create a copy of an example in the directory, and open it',
+      category: 'Notebooks',
+      execute: async argument => {
+        const entry = await openExample(exampleOf(argument));
         await whenOpenNotebookReady();
         return { ok: true, path: entry.path };
       },

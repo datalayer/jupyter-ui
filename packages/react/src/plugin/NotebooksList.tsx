@@ -5,8 +5,9 @@
  */
 
 /**
- * The served directory's notebooks: as cards on the page with none open, as
- * a list in the sidebar.
+ * The served directory's notebooks, and the examples that come with the
+ * command: as two sections of cards on the page with none open, as two
+ * groups in the sidebar. An example opens as a copy in the directory.
  *
  * @module plugin/NotebooksList
  */
@@ -23,11 +24,19 @@ import {
   TextInput,
 } from '@primer/react';
 import { Box, Card } from '@datalayer/primer-addons';
-import { FileIcon, PlusIcon, SyncIcon } from '@primer/octicons-react';
+import {
+  BookIcon,
+  FileIcon,
+  LightBulbIcon,
+  PlusIcon,
+  SyncIcon,
+} from '@primer/octicons-react';
 import {
   createNotebook,
   loadNotebooks,
+  openExample,
   openNotebook,
+  notebooksStore,
   useNotebooksState,
   type NotebookEntry,
 } from './store';
@@ -45,6 +54,91 @@ const open = (path: string): void => {
   void openNotebook(path).catch(() => undefined);
 };
 
+/** Open a copy of an example; a failure is said by the page, from the store. */
+const openCopy = (name: string): void => {
+  void openExample(name).catch(error =>
+    notebooksStore.setState({
+      openError: String((error as Error).message ?? error),
+    })
+  );
+};
+
+/** Press on Enter or Space, as a button does. */
+const pressed =
+  (action: () => void) =>
+  (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      action();
+    }
+  };
+
+/** A section's heading and the line that says what it holds. */
+const SectionHeading = ({
+  title,
+  lead,
+}: {
+  title: string;
+  lead: string;
+}): JSX.Element => (
+  <Box sx={{ mt: 4, mb: 2 }}>
+    <Heading as="h3" sx={{ fontSize: 2, fontWeight: 'semibold' }}>
+      {title}
+    </Heading>
+    <Text sx={{ fontSize: 1, color: 'fg.muted' }}>{lead}</Text>
+  </Box>
+);
+
+const CARDS = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+  gap: 3,
+} as const;
+
+/** One example as a card: its title, file name and cells; a press opens a copy of it. */
+const ExampleCard = ({ entry }: { entry: NotebookEntry }): JSX.Element => (
+  <Card
+    role="button"
+    tabIndex={0}
+    aria-label={`Open a copy of the example ${entry.title ?? entry.name}`}
+    onClick={() => openCopy(entry.path)}
+    onKeyDown={pressed(() => openCopy(entry.path))}
+    interactive
+    border
+    shadow="none"
+    display="flex"
+    flexDirection="column"
+    gap={1}
+    p={3}
+    minWidth={0}
+    overflow="hidden"
+  >
+    <Text
+      sx={{
+        fontSize: 0,
+        color: 'fg.muted',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+      }}
+    >
+      <LightBulbIcon size={12} /> Example
+    </Text>
+    <Text
+      sx={{ fontSize: 2, fontWeight: 'semibold', overflowWrap: 'anywhere' }}
+    >
+      {entry.title ?? entry.name}
+    </Text>
+    <Text sx={{ fontSize: 1, color: 'fg.muted', overflowWrap: 'anywhere' }}>
+      {entry.name}
+    </Text>
+    <Text sx={{ fontSize: 0, color: 'fg.muted', mt: 1 }}>
+      {entry.cells === null ? '' : `${entry.cells} cells · `}
+      opens a copy in this directory
+    </Text>
+  </Card>
+);
+
 /** One notebook as a card: its folder, title or name, cells and last change; a press opens it. */
 const NotebookCard = ({ entry }: { entry: NotebookEntry }): JSX.Element => (
   <Card
@@ -52,12 +146,7 @@ const NotebookCard = ({ entry }: { entry: NotebookEntry }): JSX.Element => (
     tabIndex={0}
     aria-label={entry.path}
     onClick={() => open(entry.path)}
-    onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        open(entry.path);
-      }
-    }}
+    onKeyDown={pressed(() => open(entry.path))}
     interactive
     border
     shadow="none"
@@ -139,9 +228,44 @@ const NewNotebook = ({ onDone }: { onDone: () => void }): JSX.Element => {
   );
 };
 
-/** The page with no notebook open: what is in the directory, and a way to start one. */
+/** The directory with no notebook in it: where to start. */
+const EmptyDirectory = ({
+  examples,
+  onNew,
+}: {
+  examples: number;
+  onNew: () => void;
+}): JSX.Element => (
+  <Card
+    border
+    shadow="none"
+    p={4}
+    display="flex"
+    flexDirection="column"
+    alignItems="flex-start"
+    gap={2}
+  >
+    <Box sx={{ color: 'fg.muted' }}>
+      <BookIcon size={24} />
+    </Box>
+    <Text sx={{ fontSize: 2, fontWeight: 'semibold' }}>
+      No notebook in this directory yet
+    </Text>
+    <Text sx={{ fontSize: 1, color: 'fg.muted', maxWidth: 560 }}>
+      {examples > 0
+        ? 'Start from an example below: a copy of it is written here, so its code runs beside your files. Or start an empty one.'
+        : 'Start an empty one: it is written here, so its code runs beside your files.'}
+    </Text>
+    <Button leadingVisual={PlusIcon} onClick={onNew}>
+      New notebook
+    </Button>
+  </Card>
+);
+
+/** The page with no notebook open: what is in the directory, the examples, and a way to start one. */
 export const NotebooksList = (): JSX.Element => {
-  const { entries, loading, error, openError, directory } = useNotebooksState();
+  const { entries, examples, loading, error, openError, directory } =
+    useNotebooksState();
   const [creating, setCreating] = useState(false);
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
@@ -187,7 +311,7 @@ export const NotebooksList = (): JSX.Element => {
           ? 'Open one to edit and run it.'
           : loading
             ? ''
-            : 'There is no notebook here yet; start a new one.'}
+            : 'Start from an example, or a new one.'}
       </Text>
       {creating ? <NewNotebook onDone={() => setCreating(false)} /> : null}
       {error ? (
@@ -201,44 +325,81 @@ export const NotebooksList = (): JSX.Element => {
         </Flash>
       ) : null}
       {loading && entries.length === 0 ? <Spinner size="medium" /> : null}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-          gap: 3,
-        }}
-      >
-        {entries.map(entry => (
-          <NotebookCard key={entry.path} entry={entry} />
-        ))}
-      </Box>
+      <SectionHeading
+        title="This directory"
+        lead={
+          entries.length === 1
+            ? 'One notebook.'
+            : `${entries.length} notebooks.`
+        }
+      />
+      {entries.length === 0 && !loading && !error ? (
+        <EmptyDirectory
+          examples={examples.length}
+          onNew={() => setCreating(true)}
+        />
+      ) : (
+        <Box sx={CARDS}>
+          {entries.map(entry => (
+            <NotebookCard key={entry.path} entry={entry} />
+          ))}
+        </Box>
+      )}
+      {examples.length > 0 ? (
+        <>
+          <SectionHeading
+            title="Examples"
+            lead="They come with jupyter-react. Opening one writes a copy in this directory, under a free name: the example stays as it is."
+          />
+          <Box sx={CARDS}>
+            {examples.map(entry => (
+              <ExampleCard key={entry.path} entry={entry} />
+            ))}
+          </Box>
+        </>
+      ) : null}
     </Box>
   );
 };
 
-/** The sidebar's list: one line per notebook, the open one marked. */
+/** A group's label in the sidebar. */
+const GroupLabel = ({ children }: { children: string }): JSX.Element => (
+  <Text
+    sx={{
+      fontSize: 0,
+      fontWeight: 'bold',
+      color: 'fg.muted',
+      textTransform: 'uppercase',
+      mt: 2,
+      mb: 1,
+    }}
+  >
+    {children}
+  </Text>
+);
+
+const LINE = {
+  '& [data-component="text"]': {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+} as const;
+
+/** The sidebar's lists: the directory's notebooks, the open one marked, then the examples. */
 export const NotebooksSidebar = (): JSX.Element => {
-  const { entries, open: opened } = useNotebooksState();
+  const { entries, examples, open: opened } = useNotebooksState();
   return (
     <Box
       as="nav"
       aria-label="Notebooks"
       sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 3 }}
     >
-      <Text
-        sx={{
-          fontSize: 0,
-          fontWeight: 'bold',
-          color: 'fg.muted',
-          textTransform: 'uppercase',
-          mb: 1,
-        }}
-      >
-        Notebooks
-      </Text>
+      <GroupLabel>This directory</GroupLabel>
       {entries.length === 0 ? (
-        <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
-          None in this directory.
+        <Text sx={{ fontSize: 1, color: 'fg.muted', px: 2 }}>
+          {examples.length > 0
+            ? 'No notebook yet: open an example below, or start a new one.'
+            : 'No notebook yet: start a new one.'}
         </Text>
       ) : null}
       {entries.map(entry => (
@@ -254,16 +415,33 @@ export const NotebooksSidebar = (): JSX.Element => {
           sx={{
             fontWeight: entry.path === opened ? 'bold' : 'normal',
             bg: entry.path === opened ? 'accent.subtle' : undefined,
-            '& [data-component="text"]': {
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            },
+            ...LINE,
           }}
           block
         >
           {entry.path}
         </Button>
       ))}
+      {examples.length > 0 ? (
+        <>
+          <GroupLabel>Examples</GroupLabel>
+          {examples.map(entry => (
+            <Button
+              key={entry.path}
+              variant="invisible"
+              size="small"
+              alignContent="start"
+              leadingVisual={LightBulbIcon}
+              onClick={() => openCopy(entry.path)}
+              title={`${entry.name}: opens a copy in this directory`}
+              sx={LINE}
+              block
+            >
+              {entry.title ?? entry.name}
+            </Button>
+          ))}
+        </>
+      ) : null}
     </Box>
   );
 };

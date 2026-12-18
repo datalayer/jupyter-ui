@@ -247,8 +247,16 @@ const NotebookOnItsKernel = ({
 };
 
 export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
-  const { jupyter, saving, savedAt, saveError, openError, dirty, entries } =
-    useNotebooksState();
+  const {
+    jupyter,
+    saving,
+    savedAt,
+    saveError,
+    openError,
+    dirty,
+    entries,
+    space,
+  } = useNotebooksState();
   useSaveShortcut();
   const colorMode = useThemeStore(state => state.colorMode);
   const systemMode = useSystemColorMode();
@@ -274,11 +282,19 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
               overflowWrap: 'anywhere',
             }}
           >
-            {entry?.title ?? path.split('/').at(-1)}
+            {space?.title ?? entry?.title ?? path.split('/').at(-1)}
           </Text>
-          <Text sx={{ fontSize: 0, color: 'fg.muted', fontFamily: 'mono' }}>
-            {path}
-          </Text>
+          {space ? (
+            <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+              {space.saves
+                ? `From ${space.name}: Save writes it back to the space.`
+                : `A copy from ${space.name}: changes stay in this page.`}
+            </Text>
+          ) : (
+            <Text sx={{ fontSize: 0, color: 'fg.muted', fontFamily: 'mono' }}>
+              {path}
+            </Text>
+          )}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           {dirty && !saving ? (
@@ -299,10 +315,14 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
           <Button
             variant="primary"
             leadingVisual={DownloadIcon}
-            disabled={saving}
+            disabled={saving || (space !== undefined && !space.saves)}
             onClick={() => void saveOpenNotebook().catch(() => undefined)}
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving
+              ? 'Saving…'
+              : space?.saves
+                ? `Save to ${space.name}`
+                : 'Save'}
           </Button>
         </Box>
       </Box>

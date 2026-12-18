@@ -101,6 +101,10 @@ def _modified(path: Path) -> str:
     return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
 
 
+#: The notebooks the package ships, offered beside the directory's own.
+EXAMPLES_DIRECTORY = Path(__file__).parent / "examples"
+
+
 class NotebookStore:
     """The ``.ipynb`` files under one directory."""
 
@@ -128,8 +132,8 @@ class NotebookStore:
             raise InvalidNotebookPath(notebook)
         return candidate
 
-    def _summary(self, path: Path) -> NotebookSummary:
-        relative = path.relative_to(self.directory).as_posix()
+    def _summary(self, path: Path, within: Path | None = None) -> NotebookSummary:
+        relative = path.relative_to(within or self.directory).as_posix()
         size = path.stat().st_size
         title: str | None = None
         cells: int | None = None
@@ -194,3 +198,41 @@ class NotebookStore:
         if path.exists():
             raise NotebookExists(notebook)
         return self.put(notebook, _empty_notebook())
+
+    def examples(self) -> list[NotebookSummary]:
+        """The notebooks the package ships, by name."""
+        return [self._summary(path, EXAMPLES_DIRECTORY) for path in sorted(EXAMPLES_DIRECTORY.glob("*.ipynb"))]
+
+    def create_from_example(self, example: str) -> dict[str, Any]:
+        """A copy of an example in the directory, under the first name that is free.
+
+        An example is opened as a copy: the kernel works in the directory, and
+        what is saved is the person's own file, never the package's.
+        """
+        # Only a name the package lists: a path, in any platform's spelling
+        # (`..\\x.ipynb`, `C:\\x.ipynb`), is no example.
+        listed = {path.name: path for path in EXAMPLES_DIRECTORY.glob("*.ipynb") if path.is_file()}
+        source = listed.get(example)
+        if source is None:
+            raise NotebookNotFound(example)
+        content = json.loads(source.read_text(encoding="utf-8"))
+        stem = source.stem
+        self.directory.mkdir(parents=True, exist_ok=True)
+        # Written beside, then linked under the first free name: a link never
+        # replaces a file, so two opens at once each get a copy of their own.
+        handle, written = tempfile.mkstemp(prefix=f".{stem}.", suffix=".tmp", dir=self.directory)
+        temporary = Path(written)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as file:
+                file.write(json.dumps(content, indent=1, ensure_ascii=False) + "\n")
+            for number in range(1, 1000):
+                name = f"{stem}.ipynb" if number == 1 else f"{stem}-{number}.ipynb"
+                path = self._path(name)
+                try:
+                    os.link(temporary, path)
+                except FileExistsError:
+                    continue
+                return self._summary(path).to_dict()
+        finally:
+            temporary.unlink(missing_ok=True)
+        raise NotebookExists(example)

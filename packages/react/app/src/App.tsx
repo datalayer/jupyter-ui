@@ -29,10 +29,12 @@ import {
 import { ShellPlugin } from '@datalayer/reactor-shell';
 import { PluginsManagerPlugin } from '@datalayer/reactor-manager';
 import { CommandsPlugin } from '@datalayer/reactor-commands';
+import { SpacesPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/spaces';
 import { PageAgentPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/page-agent/index.js';
 import {
   NotebooksPlugin,
   closeNotebook,
+  getNotebooksState,
   notebookAddress,
   openNotebook,
   useNotebooksState,
@@ -99,10 +101,11 @@ function useAddressBar(): void {
     return () => window.removeEventListener('popstate', apply);
   }, []);
   useEffect(() => {
-    if (open) {
+    if (open && !getNotebooksState().space) {
       wrote.current = true;
       replacePath(notebookAddress(open));
     } else if (wrote.current) {
+      // A notebook of a space is no file of this server: no address of its own.
       replacePath('/');
     }
   }, [open]);
@@ -129,6 +132,10 @@ function createReactor(config: NotebooksHostConfig) {
         __JUPYTER_REACT_AI_INFERENCE_URL__ ||
         undefined,
     }),
+    // The reader's Datalayer spaces, under the notebooks: a tree or a list
+    // of what each holds, and a notebook of a space opened here — saved back
+    // to it — once they sign in (the same session as the agent's).
+    SpacesPlugin,
     PluginsManagerPlugin,
     CommandsPlugin,
     ThemePlugin,
