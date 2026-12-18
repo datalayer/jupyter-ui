@@ -24,6 +24,7 @@ import { HomeIcon } from '@primer/octicons-react';
 import { Box } from '@datalayer/primer-addons';
 import {
   AppearancePlugin,
+  ScrollbarPlugin,
   ThemePlugin,
 } from '@datalayer/primer-addons/lib/reactor';
 import { ShellPlugin } from '@datalayer/reactor-shell';
@@ -139,6 +140,9 @@ function createReactor(config: NotebooksHostConfig) {
     PluginsManagerPlugin,
     CommandsPlugin,
     ThemePlugin,
+    // primer-addons' discreet scrollbar on everything that scrolls; the
+    // plugins manager switches it off for the browser's own.
+    ScrollbarPlugin,
     // The appearance menu, the theme chooser, at the right of the header.
     AppearancePlugin,
   ]);
