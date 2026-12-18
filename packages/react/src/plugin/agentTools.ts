@@ -49,6 +49,19 @@ const PATH_PARAMETERS = {
   required: ['path'],
 };
 
+const CREATE_PARAMETERS = {
+  type: 'object',
+  properties: {
+    ...PATH_PARAMETERS.properties,
+    example: {
+      type: 'string',
+      description:
+        'Optional. The file name of the example the notebook starts as, as notebooks_list_examples lists it; an empty notebook when left out.',
+    },
+  },
+  required: ['path'],
+};
+
 const EXAMPLE_PARAMETERS = {
   type: 'object',
   properties: {
@@ -87,8 +100,8 @@ export const NOTEBOOKS_AGENT_TOOLS = defineAgentTools({
       name: 'notebooks_create_notebook',
       command: NOTEBOOKS_COMMANDS.create,
       description:
-        'Create an empty notebook at a path that does not exist yet, and open it.',
-      parameters: PATH_PARAMETERS,
+        'Create a notebook at a path that does not exist yet, and open it: empty, or starting as a copy of an example.',
+      parameters: CREATE_PARAMETERS,
     },
     {
       name: 'notebooks_list_examples',

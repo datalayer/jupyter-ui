@@ -35,7 +35,7 @@ class NewNotebook(BaseModel):
         default=None, min_length=1, description="Where, relative to the served directory, ending in .ipynb."
     )
     example: str | None = Field(
-        default=None, min_length=1, description="An example's name: a copy of it is created instead, under a free name."
+        default=None, min_length=1, description="An example's name: the notebook starts as a copy of it; with no path, under a free name."
     )
 
 
@@ -84,11 +84,11 @@ def build_notebooks_router(store: NotebookStore, ui_index: Path | None = None) -
 
     @router.post("", status_code=201)
     def create_notebook(payload: NewNotebook) -> dict[str, Any]:
-        if (payload.path is None) == (payload.example is None):
-            raise HTTPException(status_code=422, detail="Give a path, or an example to copy: one of the two.")
+        if payload.path is None and payload.example is None:
+            raise HTTPException(status_code=422, detail="Give a path, an example to copy, or both.")
         try:
             if payload.example is not None:
-                return store.create_from_example(payload.example)
+                return store.create_from_example(payload.example, payload.path)
             return store.create(payload.path)
         except NotebookNotFound as error:
             raise HTTPException(status_code=404, detail=f"No example {payload.example}") from error

@@ -255,6 +255,21 @@ export default function App({ config = {} }: { config?: NotebooksHostConfig }) {
         >
           <MainSlot config={config} />
         </Box>
+        {/* Where the agent's chat docks when "Sidebar panel" is picked in its
+            header (agent-runtimes' PAGE_AGENT_SIDEBAR_ATTRIBUTE): empty, and
+            so of no width, until then; the page makes room for it. */}
+        <Box
+          as="aside"
+          data-page-agent-sidebar=""
+          sx={{
+            flex: '0 0 auto',
+            display: 'flex',
+            position: ['static', 'static', 'sticky'],
+            top: 0,
+            alignSelf: ['stretch', 'stretch', 'flex-start'],
+            height: ['auto', 'auto', '100dvh'],
+          }}
+        />
       </Box>
     </>
   );

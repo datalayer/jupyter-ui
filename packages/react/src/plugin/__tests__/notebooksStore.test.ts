@@ -23,6 +23,7 @@ import {
 import {
   closeNotebook,
   configureNotebooks,
+  createNotebook,
   getNotebooksState,
   loadNotebooks,
   notebooksStore,
@@ -204,6 +205,23 @@ describe('an example', () => {
     expect(getNotebooksState().entries.map(each => each.path)).toEqual([
       'getting-started-1.ipynb',
     ]);
+  });
+
+  it('starts a new notebook as an example, under the path asked for', async () => {
+    const fetcher = serveApi([]);
+    globalThis.fetch = fetcher as unknown as typeof fetch;
+    await createNotebook('mine.ipynb', 'getting-started.ipynb');
+    const posted = fetcher.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === 'POST'
+    );
+    // Both: where the notebook goes, and what it starts as.
+    expect(JSON.parse(String((posted![1] as RequestInit).body))).toEqual({
+      path: 'mine.ipynb',
+      example: 'getting-started.ipynb',
+    });
+    await expect(createNotebook('other.ipynb', 'nope.ipynb')).rejects.toThrow(
+      'No example nope.ipynb'
+    );
   });
 
   it('says why an example that is not there does not open', async () => {

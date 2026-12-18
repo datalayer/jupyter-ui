@@ -194,6 +194,19 @@ def test_examples_are_listed_and_opened_as_a_copy_in_the_directory(served):
     assert client.post("/notebooks", json={}).status_code == 422
 
 
+def test_a_new_notebook_starts_as_an_example_under_the_path_asked_for(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    made = client.post("/notebooks", json={"path": "mine/start.ipynb", "example": "getting-started.ipynb"})
+    assert made.status_code == 201 and made.json()["path"] == "mine/start.ipynb"
+    example = next(e for e in client.get("/notebooks").json()["examples"] if e["path"] == "getting-started.ipynb")
+    assert made.json()["cells"] == example["cells"]
+    # A notebook already there is not replaced; an unknown example is refused, and writes nothing.
+    assert client.post("/notebooks", json={"path": "mine/start.ipynb", "example": "rich-outputs.ipynb"}).status_code == 409
+    assert client.post("/notebooks", json={"path": "other.ipynb", "example": "nope.ipynb"}).status_code == 404
+    assert not (served / "other.ipynb").exists()
+    assert client.post("/notebooks", json={}).status_code == 422
+
+
 def test_examples_opened_at_once_each_get_a_copy_of_their_own(served):
     from concurrent.futures import ThreadPoolExecutor
 

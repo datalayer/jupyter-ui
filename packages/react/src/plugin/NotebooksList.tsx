@@ -19,6 +19,7 @@ import {
   Flash,
   FormControl,
   Heading,
+  Select,
   Spinner,
   Text,
   TextInput,
@@ -177,16 +178,24 @@ const NotebookCard = ({ entry }: { entry: NotebookEntry }): JSX.Element => (
   </Card>
 );
 
-/** A path for a new notebook, then the notebook. */
-const NewNotebook = ({ onDone }: { onDone: () => void }): JSX.Element => {
+/** A path for a new notebook and what it starts from, then the notebook. */
+const NewNotebook = ({
+  examples,
+  onDone,
+}: {
+  examples: NotebookEntry[];
+  onDone: () => void;
+}): JSX.Element => {
   const [path, setPath] = useState('untitled.ipynb');
+  // The example the notebook starts as, by its file name; empty: an empty notebook.
+  const [example, setExample] = useState('');
   const [error, setError] = useState<string>();
   const submit = async () => {
     const wanted = path.trim().endsWith('.ipynb')
       ? path.trim()
       : `${path.trim()}.ipynb`;
     try {
-      await createNotebook(wanted);
+      await createNotebook(wanted, example || undefined);
       onDone();
     } catch (failure) {
       setError((failure as Error).message);
@@ -220,6 +229,22 @@ const NewNotebook = ({ onDone }: { onDone: () => void }): JSX.Element => {
           </FormControl.Validation>
         ) : null}
       </FormControl>
+      {examples.length > 0 ? (
+        <FormControl>
+          <FormControl.Label>Start from</FormControl.Label>
+          <Select
+            value={example}
+            onChange={event => setExample(event.target.value)}
+          >
+            <Select.Option value="">An empty notebook</Select.Option>
+            {examples.map(entry => (
+              <Select.Option key={entry.path} value={entry.path}>
+                {`Example: ${entry.title || entry.path}`}
+              </Select.Option>
+            ))}
+          </Select>
+        </FormControl>
+      ) : null}
       <Button type="submit" variant="primary">
         Create
       </Button>
@@ -313,7 +338,9 @@ export const NotebooksList = (): JSX.Element => {
             ? ''
             : 'Start from an example, or a new one.'}
       </Text>
-      {creating ? <NewNotebook onDone={() => setCreating(false)} /> : null}
+      {creating ? (
+        <NewNotebook examples={examples} onDone={() => setCreating(false)} />
+      ) : null}
       {error ? (
         <Flash variant="danger" sx={{ mb: 3 }}>
           The notebooks could not be listed: {error}
