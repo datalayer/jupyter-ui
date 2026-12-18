@@ -188,4 +188,20 @@ def test_examples_are_listed_and_opened_as_a_copy_in_the_directory(served):
     assert (again.status_code, again.json()["path"]) == (201, "getting-started-2.ipynb")
     assert (served / "getting-started.ipynb").is_file()
     assert client.post("/notebooks", json={"example": "../storage.py"}).status_code == 404
+    # Only a listed name is an example, in any platform's spelling of a path.
+    for name in ("..\\private.ipynb", "C:\\private\\secret.ipynb", "../examples/getting-started.ipynb"):
+        assert client.post("/notebooks", json={"example": name}).status_code == 404
     assert client.post("/notebooks", json={}).status_code == 422
+
+
+def test_examples_opened_at_once_each_get_a_copy_of_their_own(served):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from jupyter_react.storage import NotebookStore
+
+    storage = NotebookStore(served)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        copies = list(pool.map(lambda _: storage.create_from_example("rich-outputs.ipynb")["path"], range(8)))
+    assert len(set(copies)) == 8
+    assert sorted(path.name for path in served.glob("rich-outputs*.ipynb")) == sorted(copies)
+    assert not list(served.glob(".*.tmp"))

@@ -209,13 +209,30 @@ class NotebookStore:
         An example is opened as a copy: the kernel works in the directory, and
         what is saved is the person's own file, never the package's.
         """
-        source = EXAMPLES_DIRECTORY / example
-        if PurePosixPath(example).name != example or source.suffix != ".ipynb" or not source.is_file():
+        # Only a name the package lists: a path, in any platform's spelling
+        # (`..\\x.ipynb`, `C:\\x.ipynb`), is no example.
+        listed = {path.name: path for path in EXAMPLES_DIRECTORY.glob("*.ipynb") if path.is_file()}
+        source = listed.get(example)
+        if source is None:
             raise NotebookNotFound(example)
         content = json.loads(source.read_text(encoding="utf-8"))
         stem = source.stem
-        for number in range(1, 1000):
-            name = f"{stem}.ipynb" if number == 1 else f"{stem}-{number}.ipynb"
-            if not self._path(name).exists():
-                return self.put(name, content)
+        self.directory.mkdir(parents=True, exist_ok=True)
+        # Written beside, then linked under the first free name: a link never
+        # replaces a file, so two opens at once each get a copy of their own.
+        handle, written = tempfile.mkstemp(prefix=f".{stem}.", suffix=".tmp", dir=self.directory)
+        temporary = Path(written)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as file:
+                file.write(json.dumps(content, indent=1, ensure_ascii=False) + "\n")
+            for number in range(1, 1000):
+                name = f"{stem}.ipynb" if number == 1 else f"{stem}-{number}.ipynb"
+                path = self._path(name)
+                try:
+                    os.link(temporary, path)
+                except FileExistsError:
+                    continue
+                return self._summary(path).to_dict()
+        finally:
+            temporary.unlink(missing_ok=True)
         raise NotebookExists(example)

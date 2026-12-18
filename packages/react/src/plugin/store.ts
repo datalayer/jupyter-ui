@@ -294,6 +294,12 @@ export const SPACE_FOLDER = 'space';
 export async function openSpaceNotebook(
   request: OpenArtifactRequest
 ): Promise<void> {
+  if (getNotebooksState().open === `${SPACE_FOLDER}/${request.id}`) {
+    // Already open: reading it again would replace what the editor holds,
+    // and its changes would no longer be seen as unsaved.
+    notebooksStore.setState({ openError: undefined });
+    return;
+  }
   const asked = ++opening;
   await saveBeforeLeaving();
   const content = (await request.content.read()) as INotebookContent;
@@ -347,6 +353,9 @@ export async function createNotebook(path: string): Promise<NotebookEntry> {
  * list is read again and the copy opened. The example itself is unchanged.
  */
 export async function openExample(name: string): Promise<NotebookEntry> {
+  // Asked now: a notebook opened, or closed, while the copy is being written
+  // is the newer choice, and the copy is then listed without being opened.
+  const asked = ++opening;
   const response = await fetch(api(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -359,7 +368,9 @@ export async function openExample(name: string): Promise<NotebookEntry> {
   }
   const entry = (await response.json()) as NotebookEntry;
   await loadNotebooks();
-  await openNotebook(entry.path);
+  if (asked === opening) {
+    await openNotebook(entry.path);
+  }
   return entry;
 }
 

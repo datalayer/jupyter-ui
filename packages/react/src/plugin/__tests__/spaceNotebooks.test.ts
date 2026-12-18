@@ -63,6 +63,15 @@ describe('a notebook of a space', () => {
     });
   });
 
+  it('is not read again when it is already the open notebook', async () => {
+    await openSpaceNotebook(request(nbformat, async () => undefined));
+    const again = request({ cells: [], nbformat: 4 }, async () => undefined);
+    const read = jest.spyOn(again.content, 'read');
+    await openSpaceNotebook(again);
+    expect(read).not.toHaveBeenCalled();
+    expect(getNotebooksState().content).toEqual(nbformat);
+  });
+
   it('opens a copy when the request cannot write', async () => {
     await openSpaceNotebook(request(nbformat));
     expect(getNotebooksState().space?.saves).toBe(false);
