@@ -144,7 +144,6 @@ jobs:
         run: |
           set -euo pipefail
           python -m zipfile -l dist-py/*.whl | grep 'share/datalayer/reactor/apps/jupyter-react/index.html'
-          python -m pip install dist-py/*.whl
+          python -m pip install "$(ls dist-py/*.whl)[test]"
           jupyter-react --help
-          python -m pip install pytest
           cd packages/react && python -m pytest jupyter_react/tests/test_serve.py
