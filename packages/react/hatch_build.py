@@ -101,8 +101,32 @@ def build_jupyterlab_extension():
     )
 
 
+APP = os.path.join(here, 'app')
+APP_INDEX = os.path.join(
+    here, 'share', 'datalayer', 'reactor', 'apps', 'jupyter-react', 'index.html'
+)
+
+
+def build_serve_app():
+    """Build the interface of `jupyter-react serve` into share/, when it is missing.
+
+    The app is a package of its own, never a workspace member. In the
+    Datalayer workspace its dependencies are hoisted to the workspace's
+    node_modules; in a plain checkout it installs its own.
+    """
+    if os.path.isfile(APP_INDEX):
+        return
+    workspace = os.path.join(here, '..', '..', '..', '..', 'node_modules')
+    if not os.path.isdir(os.path.join(APP, 'node_modules')) and not os.path.isdir(workspace):
+        check_call(['npm', 'install', '--no-audit', '--no-fund'], cwd=APP)
+    check_call(['npm', 'run', 'build'], cwd=APP)
+    if not os.path.isfile(APP_INDEX):
+        raise RuntimeError(f'The interface build finished but {APP_INDEX} is not there.')
+
+
 def build_javascript():
     build_vite_bundle()
+    build_serve_app()
 #    build_jupyterlab_extension()
 
 

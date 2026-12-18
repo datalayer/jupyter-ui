@@ -85,6 +85,30 @@ Jupyter React can be used in any React.js application. Install the latest `@data
   <img alt="Jupyter React Slate" src="https://datalayer-jupyter-examples.s3.amazonaws.com/jupyter-react-notebook.png" />
 </div>
 
+## Serve the notebooks of a directory
+
+The Python package carries a command that opens the Jupyter notebooks of a directory in the browser, built with these components:
+
+```bash
+pip install jupyter-react
+cd ~/analysis
+jupyter-react serve            # or: jupyter-react serve ~/analysis
+```
+
+The browser opens on `http://127.0.0.1:8796`, where you get:
+
+- **a front page** with the list of the `.ipynb` files of the directory and its folders (hidden folders and checkpoints left out), and a button to start a new notebook;
+- **the notebook editor**: open a notebook, edit and run its cells, and press **Save** (or the toolbar's save) to write it back to its file. The address of an open notebook, `/notebooks/<path>`, can be bookmarked and shared on the same machine;
+- **a kernel on your machine**: `serve` starts a Jupyter server in the directory, on a free local port with a token made for the run, and stops it when you stop the command. Code in a cell runs in that directory, so it can read the files beside the notebook;
+- **an AI agent** beside the notebook (the round button, bottom right): once you sign in to Datalayer, ask it to explain a notebook, add or change cells, run them, or create a new notebook. It works through the same notebook tools as the other Jupyter React hosts (read, insert, update, delete and run cells, execute code), on the notebook you have open, and saves the notebook once a change you asked for is done. Its model is reached through the Datalayer AI inference service;
+- **the theme chooser** in the header (color mode and theme), the **command palette** on `Ctrl+K`, which lists every notebook command, and the **plugins** list in the sidebar, where any part of the page can be switched off.
+
+The other commands: `jupyter-react ls` lists the notebooks `serve` would show, and `jupyter-react about` says the version. Installed beside the Datalayer CLI, the same commands are `datalayer notebooks serve`, `datalayer notebooks ls` and `datalayer notebooks about`.
+
+Options of `serve`: `--port` (8796 by default), `--host` (`127.0.0.1`), `--no-open` (do not open a browser), `--no-ui` (only the API). The kernels' Jupyter server listens on `127.0.0.1` only, so open the page on the machine that runs the command. `DATALAYER_AI_INFERENCE_URL` points the agent at another inference service.
+
+The interface is a [Reactor](https://github.com/datalayer/reactor) shell: the notebooks part is the `NotebooksPlugin` exported as `@datalayer/jupyter-react/plugin`, which any Reactor host can mount with `configurePlugin(NotebooksPlugin, { backendUrl, jupyter: { url, token } })`. The interface itself lives in [`app/`](./app); `npm run build` there writes it to `share/datalayer/reactor/apps/jupyter-react`, where the command and the wheel find it.
+
 ## Releases
 
 Jupyter React is released in [Npm.js](https://www.npmjs.com/package/@datalayer/jupyter-react) and [PyPI](https://pypi.org/project/jupyter-react).

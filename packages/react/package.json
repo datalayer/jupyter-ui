@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-react",
-  "version": "2.0.22",
+  "version": "2.0.23",
   "description": "Jupyter React - React.js components 100% compatible with Jupyter.",
   "license": "MIT",
   "main": "lib/index.js",
@@ -96,6 +96,11 @@
       "types": "./lib/jupyter/lite/javascript-kernel-extension/index.d.ts",
       "import": "./lib/jupyter/lite/javascript-kernel-extension/index.js",
       "require": "./lib/jupyter/lite/javascript-kernel-extension/index.js"
+    },
+    "./plugin": {
+      "types": "./lib/plugin/index.d.ts",
+      "import": "./lib/plugin/index.js",
+      "require": "./lib/plugin/index.js"
     },
     "./lib/css/PrismCss": {
       "types": "./lib/css/PrismCss.d.ts",

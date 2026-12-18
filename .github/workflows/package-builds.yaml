@@ -111,3 +111,38 @@ jobs:
         run: cd packages/react && npm run build:lib
       - name: Build Embed package
         run: cd packages/embed && npm run build
+
+  # The Python wheel, as the release builds it: it carries the interface of
+  # `jupyter-react serve`, which the build hook builds from packages/react/app.
+  wheel:
+    name: 'jupyter-react (wheel)'
+    runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: '--max-old-space-size=8192'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: npm install
+      - name: Build React package
+        run: cd packages/react && npm run build:lib
+      - name: Build the wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build --wheel --outdir dist-py packages/react
+      - name: Check the wheel carries the interface, and the command serves it
+        run: |
+          set -euo pipefail
+          python -m zipfile -l dist-py/*.whl | grep 'share/datalayer/reactor/apps/jupyter-react/index.html'
+          python -m pip install dist-py/*.whl
+          jupyter-react --help
+          python -m pip install pytest
+          cd packages/react && python -m pytest jupyter_react/tests/test_serve.py
