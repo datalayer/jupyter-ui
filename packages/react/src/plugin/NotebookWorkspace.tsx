@@ -5,8 +5,10 @@
  */
 
 /**
- * The open notebook: jupyter-react's `Notebook`, on a kernel of the Jupyter
- * server the host names, with Save writing it back through the notebooks API.
+ * The open notebook: jupyter-react's `Notebook`, with Save writing it back
+ * through the notebooks API. A notebook of the served directory runs on a
+ * kernel in the browser (Pyodide): nothing it runs reaches the machine. A
+ * notebook of a space runs on a kernel of the Jupyter server the host names.
  *
  * The toolbar's own Save (and the notebook's save command) asks the notebook
  * store for a save; this view answers that request by writing the file, so
@@ -201,6 +203,46 @@ const NotebookOnKernel = ({
 };
 
 /**
+ * The notebook on a kernel in the browser (Pyodide, by JupyterLite): a kernel
+ * of its own for each notebook, started when it opens. No server is asked.
+ */
+const NotebookInBrowser = ({ path }: { path: string }): JSX.Element => {
+  const { content } = useNotebooksState();
+  const { serviceManager, defaultKernel } = useJupyter({
+    lite: true,
+    startDefaultKernel: true,
+  });
+  const extensions = useMemo(() => [new CellSidebarExtension()], []);
+  const id = notebookIdOf(path);
+  useSaveRequests(id);
+  useDirtyTracking(id, Boolean(serviceManager && defaultKernel && content));
+  if (!serviceManager || !defaultKernel || !content) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 4 }}>
+        <Spinner size="small" />
+        <Text sx={{ color: 'fg.muted' }}>
+          Starting a kernel in your browser…
+        </Text>
+      </Box>
+    );
+  }
+  return (
+    <Notebook
+      // A new notebook is a new editor: the key keeps one path's cells out of another's.
+      key={id}
+      id={id}
+      nbformat={content}
+      serviceManager={serviceManager}
+      kernel={defaultKernel}
+      extensions={extensions}
+      Toolbar={NotebookToolbar}
+      height="calc(100dvh - 190px)"
+      cellSidebarMargin={120}
+    />
+  );
+};
+
+/**
  * The notebook on the kernel its metadata asks for (`kernelspec.name`). One
  * the server does not have is said, and the notebook runs on the default.
  */
@@ -291,8 +333,9 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
                 : `A copy from ${space.name}: changes stay in this page.`}
             </Text>
           ) : (
-            <Text sx={{ fontSize: 0, color: 'fg.muted', fontFamily: 'mono' }}>
-              {path}
+            <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+              <Text sx={{ fontFamily: 'mono' }}>{path}</Text> · runs in your
+              browser
             </Text>
           )}
         </Box>
@@ -328,7 +371,16 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
       </Box>
       {openError ? <Flash variant="danger">{openError}</Flash> : null}
       {saveError ? <Flash variant="danger">{saveError}</Flash> : null}
-      {jupyter ? (
+      {space === undefined ? (
+        // A notebook of the served directory: its kernel is in the browser.
+        <JupyterReactTheme
+          colormode={colorMode === 'auto' ? systemMode : colorMode}
+          useBaseStyles={false}
+          backgroundColor="transparent"
+        >
+          <NotebookInBrowser key={path} path={path} />
+        </JupyterReactTheme>
+      ) : jupyter ? (
         <JupyterReactTheme
           colormode={colorMode === 'auto' ? systemMode : colorMode}
           useBaseStyles={false}
