@@ -14,11 +14,7 @@ import { createRoot } from 'react-dom/client';
 import * as Reactor from '@datalayer/reactor';
 import { setReactorSharedModules } from '@datalayer/reactor';
 import * as ReactorReact from '@datalayer/reactor/react';
-import {
-  ScrollbarStyles,
-  ThemedProvider,
-  useThemeStore,
-} from '@datalayer/primer-addons';
+import { ThemedProvider, useThemeStore } from '@datalayer/primer-addons';
 import App, { type NotebooksHostConfig } from './App';
 import { BACKEND_URL } from './backend';
 import './styles.css';
@@ -78,7 +74,6 @@ void hostConfig().then(config =>
   createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <ThemedProvider useStore={useThemeStore}>
-        <ScrollbarStyles global />
         <App config={config} />
       </ThemedProvider>
     </React.StrictMode>
