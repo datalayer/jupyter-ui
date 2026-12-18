@@ -331,12 +331,18 @@ export async function openSpaceNotebook(
   });
 }
 
-/** Create an empty notebook at a path, and open it. */
-export async function createNotebook(path: string): Promise<NotebookEntry> {
+/**
+ * Create a notebook at a path, and open it: empty, or starting as a copy of
+ * an example (its file name, as the list of examples gives it).
+ */
+export async function createNotebook(
+  path: string,
+  example?: string
+): Promise<NotebookEntry> {
   const response = await fetch(api(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ path }),
+    body: JSON.stringify(example ? { path, example } : { path }),
   });
   if (!response.ok) {
     throw new Error(`Could not create ${path}: ${await failure(response)}`);

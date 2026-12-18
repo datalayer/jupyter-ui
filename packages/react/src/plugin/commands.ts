@@ -98,13 +98,23 @@ export function registerNotebookCommands(
         };
       },
     }),
-    registerCommand<{ path?: string } | undefined, unknown>({
+    registerCommand<{ path?: string; example?: string } | undefined, unknown>({
       id: NOTEBOOKS_COMMANDS.create,
       name: 'New notebook',
-      description: 'Create an empty notebook at a path, and open it',
+      description:
+        'Create a notebook at a path, empty or starting as a copy of an example, and open it',
       category: 'Notebooks',
       execute: async argument => {
-        const entry = await createNotebook(pathOf(argument));
+        const example = argument?.example;
+        if (
+          example !== undefined &&
+          (typeof example !== 'string' || !example)
+        ) {
+          throw new Error(
+            'example is the file name of an example, as notebooks_list_examples gives it'
+          );
+        }
+        const entry = await createNotebook(pathOf(argument), example);
         await whenOpenNotebookReady();
         return { ok: true, path: entry.path };
       },

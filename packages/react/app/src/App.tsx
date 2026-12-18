@@ -24,6 +24,7 @@ import { HomeIcon } from '@primer/octicons-react';
 import { Box } from '@datalayer/primer-addons';
 import {
   AppearancePlugin,
+  ScrollbarPlugin,
   ThemePlugin,
 } from '@datalayer/primer-addons/lib/reactor';
 import { ShellPlugin } from '@datalayer/reactor-shell';
@@ -139,6 +140,9 @@ function createReactor(config: NotebooksHostConfig) {
     PluginsManagerPlugin,
     CommandsPlugin,
     ThemePlugin,
+    // primer-addons' discreet scrollbar on everything that scrolls; the
+    // plugins manager switches it off for the browser's own.
+    ScrollbarPlugin,
     // The appearance menu, the theme chooser, at the right of the header.
     AppearancePlugin,
   ]);
@@ -251,6 +255,21 @@ export default function App({ config = {} }: { config?: NotebooksHostConfig }) {
         >
           <MainSlot config={config} />
         </Box>
+        {/* Where the agent's chat docks when "Sidebar panel" is picked in its
+            header (agent-runtimes' PAGE_AGENT_SIDEBAR_ATTRIBUTE): empty, and
+            so of no width, until then; the page makes room for it. */}
+        <Box
+          as="aside"
+          data-page-agent-sidebar=""
+          sx={{
+            flex: '0 0 auto',
+            display: 'flex',
+            position: ['static', 'static', 'sticky'],
+            top: 0,
+            alignSelf: ['stretch', 'stretch', 'flex-start'],
+            height: ['auto', 'auto', '100dvh'],
+          }}
+        />
       </Box>
     </>
   );

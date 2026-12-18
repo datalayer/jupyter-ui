@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-react-app",
-  "version": "2.0.25",
+  "version": "2.0.26",
   "private": true,
   "description": "The interface of `jupyter-react serve`: a Reactor shell with the notebooks plugin and an AI agent, built into the Python wheel",
   "license": "MIT",
@@ -12,11 +12,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@datalayer/agent-runtimes": "^1.13.56",
+    "@datalayer/agent-runtimes": "^1.13.58",
     "@datalayer/core": "^1.3.4",
     "@datalayer/design": "^1.0.19",
     "@datalayer/jupyter-react": "file:..",
-    "@datalayer/primer-addons": "^1.0.62",
+    "@datalayer/primer-addons": "^1.0.63",
     "@datalayer/reactor": "^1.5.4",
     "@datalayer/reactor-commands": "^1.5.4",
     "@datalayer/reactor-manager": "^1.5.4",

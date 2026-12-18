@@ -203,11 +203,13 @@ class NotebookStore:
         """The notebooks the package ships, by name."""
         return [self._summary(path, EXAMPLES_DIRECTORY) for path in sorted(EXAMPLES_DIRECTORY.glob("*.ipynb"))]
 
-    def create_from_example(self, example: str) -> dict[str, Any]:
-        """A copy of an example in the directory, under the first name that is free.
+    def create_from_example(self, example: str, notebook: str | None = None) -> dict[str, Any]:
+        """A copy of an example in the directory.
 
-        An example is opened as a copy: the kernel works in the directory, and
-        what is saved is the person's own file, never the package's.
+        Under the path asked for, refused if a notebook is there; with no
+        path, under the first name that is free. An example is opened as a
+        copy: the kernel works in the directory, and what is saved is the
+        person's own file, never the package's.
         """
         # Only a name the package lists: a path, in any platform's spelling
         # (`..\\x.ipynb`, `C:\\x.ipynb`), is no example.
@@ -216,6 +218,11 @@ class NotebookStore:
         if source is None:
             raise NotebookNotFound(example)
         content = json.loads(source.read_text(encoding="utf-8"))
+        if notebook is not None:
+            # A new notebook that starts as the example: the name is the person's.
+            if self._path(notebook).exists():
+                raise NotebookExists(notebook)
+            return self.put(notebook, content)
         stem = source.stem
         self.directory.mkdir(parents=True, exist_ok=True)
         # Written beside, then linked under the first free name: a link never

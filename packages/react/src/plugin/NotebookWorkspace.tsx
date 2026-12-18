@@ -5,8 +5,10 @@
  */
 
 /**
- * The open notebook: jupyter-react's `Notebook`, on a kernel of the Jupyter
- * server the host names, with Save writing it back through the notebooks API.
+ * The open notebook: jupyter-react's `Notebook`, with Save writing it back
+ * through the notebooks API. A notebook of the served directory runs on a
+ * kernel in the browser (Pyodide): nothing it runs reaches the machine. A
+ * notebook of a space runs on a kernel of the Jupyter server the host names.
  *
  * The toolbar's own Save (and the notebook's save command) asks the notebook
  * store for a save; this view answers that request by writing the file, so
@@ -28,8 +30,8 @@ import { Notebook } from '../components/notebook/Notebook';
 import { notebookStore } from '../components/notebook/NotebookState';
 import { CellSidebarExtension } from '../components/notebook/cell/sidebar/CellSidebarExtension';
 import { NotebookToolbar } from '../components/notebook/toolbar/NotebookToolbar';
-import { useJupyter } from '../jupyter/JupyterUse';
 import { JupyterReactTheme } from '../theme/JupyterReactTheme';
+import { type NotebookBackend, useNotebookKernel } from './notebookKernel';
 import {
   baselineOpenNotebook,
   checkOpenNotebookDirty,
@@ -155,32 +157,37 @@ const useKernelNames = (
   return specs;
 };
 
+/**
+ * The notebook on a kernel of its own, on its backend: in the browser
+ * (Pyodide, by JupyterLite) for a notebook of the directory, on the host's
+ * Jupyter server for a notebook of a space. The kernel starts when the
+ * notebook opens and is shut down when it leaves.
+ */
 const NotebookOnKernel = ({
   path,
-  jupyter,
-  kernelName,
+  backend,
 }: {
   path: string;
-  jupyter: JupyterServerConnection;
-  /** The kernel the notebook runs on; the server's default when undefined. */
-  kernelName?: string;
+  backend: NotebookBackend;
 }): JSX.Element => {
   const { content } = useNotebooksState();
-  const { serviceManager, defaultKernel } = useJupyter({
-    jupyterServerUrl: jupyter.url,
-    jupyterServerToken: jupyter.token,
-    startDefaultKernel: true,
-    ...(kernelName ? { defaultKernelName: kernelName } : {}),
-  });
+  const { serviceManager, kernel, error } = useNotebookKernel(backend);
   const extensions = useMemo(() => [new CellSidebarExtension()], []);
   const id = notebookIdOf(path);
   useSaveRequests(id);
-  useDirtyTracking(id, Boolean(serviceManager && defaultKernel && content));
-  if (!serviceManager || !defaultKernel || !content) {
+  useDirtyTracking(id, Boolean(serviceManager && kernel && content));
+  if (error) {
+    return <Flash variant="danger">The kernel did not start: {error}</Flash>;
+  }
+  if (!serviceManager || !kernel || !content) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 4 }}>
         <Spinner size="small" />
-        <Text sx={{ color: 'fg.muted' }}>Starting a kernel…</Text>
+        <Text sx={{ color: 'fg.muted' }}>
+          {backend.kind === 'browser'
+            ? 'Starting a kernel in your browser…'
+            : 'Starting a kernel…'}
+        </Text>
       </Box>
     );
   }
@@ -191,7 +198,7 @@ const NotebookOnKernel = ({
       id={id}
       nbformat={content}
       serviceManager={serviceManager}
-      kernel={defaultKernel}
+      kernel={kernel}
       extensions={extensions}
       Toolbar={NotebookToolbar}
       height="calc(100dvh - 190px)"
@@ -199,6 +206,9 @@ const NotebookOnKernel = ({
     />
   );
 };
+
+/** The backend of every notebook of the directory: the browser. */
+const BROWSER: NotebookBackend = { kind: 'browser' };
 
 /**
  * The notebook on the kernel its metadata asks for (`kernelspec.name`). One
@@ -239,8 +249,12 @@ const NotebookOnItsKernel = ({
         // A kernel of its own for each notebook, the one it asks for.
         key={path}
         path={path}
-        jupyter={jupyter}
-        kernelName={available ? wanted : undefined}
+        backend={{
+          kind: 'server',
+          url: jupyter.url,
+          token: jupyter.token,
+          kernelName: available ? wanted : byDefault,
+        }}
       />
     </>
   );
@@ -291,8 +305,9 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
                 : `A copy from ${space.name}: changes stay in this page.`}
             </Text>
           ) : (
-            <Text sx={{ fontSize: 0, color: 'fg.muted', fontFamily: 'mono' }}>
-              {path}
+            <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+              <Text sx={{ fontFamily: 'mono' }}>{path}</Text> · runs in your
+              browser
             </Text>
           )}
         </Box>
@@ -328,7 +343,16 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
       </Box>
       {openError ? <Flash variant="danger">{openError}</Flash> : null}
       {saveError ? <Flash variant="danger">{saveError}</Flash> : null}
-      {jupyter ? (
+      {space === undefined ? (
+        // A notebook of the served directory: its kernel is in the browser.
+        <JupyterReactTheme
+          colormode={colorMode === 'auto' ? systemMode : colorMode}
+          useBaseStyles={false}
+          backgroundColor="transparent"
+        >
+          <NotebookOnKernel key={path} path={path} backend={BROWSER} />
+        </JupyterReactTheme>
+      ) : jupyter ? (
         <JupyterReactTheme
           colormode={colorMode === 'auto' ? systemMode : colorMode}
           useBaseStyles={false}
