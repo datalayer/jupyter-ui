@@ -148,4 +148,28 @@ jobs:
           if python -m zipfile -l dist-py/*.whl | grep -E 'etc/jupyter|share/jupyter|jupyter_react/static'; then exit 1; fi
           python -m pip install "$(ls dist-py/*.whl)[test]"
           jupyter-react --help
-          cd packages/react && python -m pytest jupyter_react/tests/test_serve.py
+          (cd packages/react && python -m pytest jupyter_react/tests/test_serve.py)
+      - name: Check the installed command serves its bundled interface
+        run: |
+          set -euo pipefail
+          # Outside the checkout: the page can only come from the wheel.
+          work="$(mktemp -d)"
+          cd "$work"
+          jupyter-react serve --no-open --port 8686 > serve.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:8686/ -o index.html; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then cat serve.log; exit 1; fi
+            sleep 1
+          done
+          test -s index.html || { cat serve.log; exit 1; }
+          grep -qi '<div id="root"' index.html
+          asset="$(grep -oE '(src|href)="[^"]+\.js"' index.html | head -n 1 | sed -E 's/^(src|href)="([^"]+)"$/\2/')"
+          test -n "$asset"
+          case "$asset" in
+            /*) url="http://127.0.0.1:8686$asset" ;;
+            *) url="http://127.0.0.1:8686/$asset" ;;
+          esac
+          curl -fsS "$url" -o asset.js
+          test -s asset.js

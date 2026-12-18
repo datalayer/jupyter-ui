@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-react-app",
-  "version": "2.0.24",
+  "version": "2.0.25",
   "private": true,
   "description": "The interface of `jupyter-react serve`: a Reactor shell with the notebooks plugin and an AI agent, built into the Python wheel",
   "license": "MIT",

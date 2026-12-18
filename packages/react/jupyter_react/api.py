@@ -31,7 +31,12 @@ class NotebookContent(BaseModel):
 class NewNotebook(BaseModel):
     """What a client sends to create a notebook."""
 
-    path: str = Field(min_length=1, description="Where, relative to the served directory, ending in .ipynb.")
+    path: str | None = Field(
+        default=None, min_length=1, description="Where, relative to the served directory, ending in .ipynb."
+    )
+    example: str | None = Field(
+        default=None, min_length=1, description="An example's name: a copy of it is created instead, under a free name."
+    )
 
 
 _ONE_ADDRESS_TWO_ANSWERS = {"Vary": "Accept", "Cache-Control": "no-cache"}
@@ -48,7 +53,11 @@ def build_notebooks_router(store: NotebookStore, ui_index: Path | None = None) -
 
     @router.get("")
     def list_notebooks() -> dict[str, Any]:
-        return {"directory": str(store.directory), "notebooks": [n.to_dict() for n in store.list()]}
+        return {
+            "directory": str(store.directory),
+            "notebooks": [n.to_dict() for n in store.list()],
+            "examples": [n.to_dict() for n in store.examples()],
+        }
 
     @router.get("/{notebook:path}", response_model=None)
     def get_notebook(notebook: str, request: Request, response: Response) -> dict[str, Any] | Response:
@@ -75,11 +84,17 @@ def build_notebooks_router(store: NotebookStore, ui_index: Path | None = None) -
 
     @router.post("", status_code=201)
     def create_notebook(payload: NewNotebook) -> dict[str, Any]:
+        if (payload.path is None) == (payload.example is None):
+            raise HTTPException(status_code=422, detail="Give a path, or an example to copy: one of the two.")
         try:
+            if payload.example is not None:
+                return store.create_from_example(payload.example)
             return store.create(payload.path)
+        except NotebookNotFound as error:
+            raise HTTPException(status_code=404, detail=f"No example {payload.example}") from error
         except InvalidNotebookPath as error:
             raise HTTPException(status_code=400, detail=f"Not a notebook path: {error}") from error
         except NotebookExists as error:
-            raise HTTPException(status_code=409, detail=f"{payload.path} already exists") from error
+            raise HTTPException(status_code=409, detail=f"{payload.path or payload.example} already exists") from error
 
     return router

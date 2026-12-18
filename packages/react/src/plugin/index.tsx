@@ -16,6 +16,11 @@
  * point, so an agent mounted beside it (agent-runtimes' page agent) works on
  * the notebook with no tool of its own.
  *
+ * It opens the notebooks of the reader's spaces too: it contributes an opener
+ * for `notebook` artifacts to the reactor's `ArtifactOpeners` point, which
+ * the spaces plugin hands an artifact to; Save writes such a notebook back to
+ * its space.
+ *
  * ```ts
  * configurePlugin(NotebooksPlugin, {
  *   backendUrl: window.location.origin,
@@ -27,7 +32,13 @@
  */
 
 import type { JSX } from 'react';
-import { AgentTools, contribution, definePlugin } from '@datalayer/reactor';
+import {
+  AgentTools,
+  ArtifactOpeners,
+  contribution,
+  definePlugin,
+  type ArtifactOpener,
+} from '@datalayer/reactor';
 import type { ReactorReactOutput } from '@datalayer/reactor/react';
 import { NOTEBOOKS_AGENT_TOOLS, NOTEBOOKS_TOOLS_NAME } from './agentTools';
 import { registerNotebookCommands } from './commands';
@@ -37,10 +48,19 @@ import { ShellView } from './points';
 import {
   configureNotebooks,
   loadNotebooks,
+  openSpaceNotebook,
   type JupyterServerConnection,
 } from './store';
 
 export const NOTEBOOKS_PLUGIN_NAME = '@datalayer/jupyter-react/plugin';
+
+/** What the notebooks plugin opens of a space: its notebooks, saved back to it. */
+export const NOTEBOOKS_ARTIFACT_OPENER: ArtifactOpener = {
+  types: ['notebook'],
+  label: 'Open in Notebooks',
+  octicon: 'book',
+  open: openSpaceNotebook,
+};
 
 export type NotebooksPluginConfig = {
   /** Where the list of notebooks renders, beside the page. */
@@ -79,6 +99,10 @@ export const NotebooksPlugin = definePlugin<
   contributes: [
     contribution(AgentTools, NOTEBOOKS_AGENT_TOOLS, {
       id: NOTEBOOKS_TOOLS_NAME,
+    }),
+    // The notebooks of a space, opened here: see `openSpaceNotebook`.
+    contribution(ArtifactOpeners, NOTEBOOKS_ARTIFACT_OPENER, {
+      id: 'notebooks',
     }),
   ],
   register: ({ registerCommand }) => registerNotebookCommands(registerCommand),

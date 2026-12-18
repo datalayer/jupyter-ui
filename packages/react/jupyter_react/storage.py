@@ -101,6 +101,10 @@ def _modified(path: Path) -> str:
     return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
 
 
+#: The notebooks the package ships, offered beside the directory's own.
+EXAMPLES_DIRECTORY = Path(__file__).parent / "examples"
+
+
 class NotebookStore:
     """The ``.ipynb`` files under one directory."""
 
@@ -128,8 +132,8 @@ class NotebookStore:
             raise InvalidNotebookPath(notebook)
         return candidate
 
-    def _summary(self, path: Path) -> NotebookSummary:
-        relative = path.relative_to(self.directory).as_posix()
+    def _summary(self, path: Path, within: Path | None = None) -> NotebookSummary:
+        relative = path.relative_to(within or self.directory).as_posix()
         size = path.stat().st_size
         title: str | None = None
         cells: int | None = None
@@ -194,3 +198,24 @@ class NotebookStore:
         if path.exists():
             raise NotebookExists(notebook)
         return self.put(notebook, _empty_notebook())
+
+    def examples(self) -> list[NotebookSummary]:
+        """The notebooks the package ships, by name."""
+        return [self._summary(path, EXAMPLES_DIRECTORY) for path in sorted(EXAMPLES_DIRECTORY.glob("*.ipynb"))]
+
+    def create_from_example(self, example: str) -> dict[str, Any]:
+        """A copy of an example in the directory, under the first name that is free.
+
+        An example is opened as a copy: the kernel works in the directory, and
+        what is saved is the person's own file, never the package's.
+        """
+        source = EXAMPLES_DIRECTORY / example
+        if PurePosixPath(example).name != example or source.suffix != ".ipynb" or not source.is_file():
+            raise NotebookNotFound(example)
+        content = json.loads(source.read_text(encoding="utf-8"))
+        stem = source.stem
+        for number in range(1, 1000):
+            name = f"{stem}.ipynb" if number == 1 else f"{stem}-{number}.ipynb"
+            if not self._path(name).exists():
+                return self.put(name, content)
+        raise NotebookExists(example)

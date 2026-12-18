@@ -175,3 +175,17 @@ def test_saves_at_once_each_write_a_file_of_their_own(served):
         list(pool.map(lambda _: store.put(path, content), range(40)))
     assert store.get(path)["content"] == content
     assert not [left for left in served.rglob(".*.tmp")]
+
+
+def test_examples_are_listed_and_opened_as_a_copy_in_the_directory(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    examples = client.get("/notebooks").json()["examples"]
+    assert [entry["path"] for entry in examples] == ["data-analysis.ipynb", "getting-started.ipynb", "rich-outputs.ipynb"]
+    assert all(entry["title"] and entry["cells"] for entry in examples)
+    first = client.post("/notebooks", json={"example": "getting-started.ipynb"})
+    again = client.post("/notebooks", json={"example": "getting-started.ipynb"})
+    assert (first.status_code, first.json()["path"]) == (201, "getting-started.ipynb")
+    assert (again.status_code, again.json()["path"]) == (201, "getting-started-2.ipynb")
+    assert (served / "getting-started.ipynb").is_file()
+    assert client.post("/notebooks", json={"example": "../storage.py"}).status_code == 404
+    assert client.post("/notebooks", json={}).status_code == 422

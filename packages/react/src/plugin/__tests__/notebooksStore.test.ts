@@ -24,7 +24,9 @@ import {
   closeNotebook,
   configureNotebooks,
   getNotebooksState,
+  loadNotebooks,
   notebooksStore,
+  openExample,
   openNotebook,
 } from '../store';
 
@@ -109,6 +111,106 @@ describe('the notebooks store', () => {
     await closeNotebook();
     release.get('a.ipynb')!();
     await pending;
+    expect(getNotebooksState().open).toBeUndefined();
+  });
+});
+
+describe('an example', () => {
+  const original = globalThis.fetch;
+
+  beforeEach(async () => {
+    configureNotebooks({ backendUrl: 'http://127.0.0.1:8796' });
+    await closeNotebook();
+    notebooksStore.setState({
+      entries: [],
+      examples: [],
+      openError: undefined,
+    });
+  });
+
+  afterEach(() => {
+    globalThis.fetch = original;
+  });
+
+  const entry = (path: string, title: string) => ({
+    path,
+    name: path,
+    folder: '',
+    size: 10,
+    modified: '2026-12-18T00:00:00Z',
+    title,
+    cells: 3,
+  });
+
+  /** The API of `jupyter-react serve`: a copy of an example is created, then listed and read. */
+  const serveApi = (created: string[]) =>
+    jest.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        const { example } = JSON.parse(String(init.body)) as {
+          example: string;
+        };
+        if (example !== 'getting-started.ipynb') {
+          return {
+            ok: false,
+            statusText: 'Not Found',
+            json: async () => ({ detail: `No example ${example}` }),
+          } as unknown as Response;
+        }
+        created.push('getting-started-1.ipynb');
+        return {
+          ok: true,
+          status: 201,
+          json: async () => entry('getting-started-1.ipynb', 'Getting started'),
+        } as unknown as Response;
+      }
+      if (url.endsWith('/notebooks')) {
+        return {
+          ok: true,
+          json: async () => ({
+            directory: '/work',
+            notebooks: created.map(path => entry(path, 'Getting started')),
+            examples: [entry('getting-started.ipynb', 'Getting started')],
+          }),
+        } as unknown as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({ content: notebook('Getting started') }),
+      } as unknown as Response;
+    });
+
+  it('lists the examples beside the directory', async () => {
+    globalThis.fetch = serveApi([]) as unknown as typeof fetch;
+    await loadNotebooks();
+    expect(getNotebooksState().entries).toEqual([]);
+    expect(getNotebooksState().examples.map(each => each.path)).toEqual([
+      'getting-started.ipynb',
+    ]);
+  });
+
+  it('opens a copy written in the directory, listed with its notebooks', async () => {
+    const fetcher = serveApi([]);
+    globalThis.fetch = fetcher as unknown as typeof fetch;
+    const copy = await openExample('getting-started.ipynb');
+    expect(copy.path).toBe('getting-started-1.ipynb');
+    const posted = fetcher.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === 'POST'
+    );
+    expect(JSON.parse(String((posted![1] as RequestInit).body))).toEqual({
+      example: 'getting-started.ipynb',
+    });
+    expect(getNotebooksState().open).toBe('getting-started-1.ipynb');
+    expect(getNotebooksState().entries.map(each => each.path)).toEqual([
+      'getting-started-1.ipynb',
+    ]);
+  });
+
+  it('says why an example that is not there does not open', async () => {
+    globalThis.fetch = serveApi([]) as unknown as typeof fetch;
+    await expect(openExample('missing.ipynb')).rejects.toThrow(
+      'Could not open the example missing.ipynb: No example missing.ipynb'
+    );
     expect(getNotebooksState().open).toBeUndefined();
   });
 });
