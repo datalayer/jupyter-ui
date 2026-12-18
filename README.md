@@ -24,6 +24,17 @@ your product ships without a Jupyter Server to operate.
 
 Jupyter UI is a set of [React.js](https://react.dev) components that allow a frontend/webapp developer to build data products compatible with the [Jupyter](https://jupyter.org) ecosystem. The user interface delivers executable notebooks, cells, terminals, file browsers and allows the developer to manage a full integrated React tree instead of relying on iframes to display the Jupyter notebooks.
 
+## 📓 Your notebooks, with an agent beside them
+
+`jupyter-react serve` opens the notebooks of a directory in your browser: a list of them, each edited and run on a local kernel, and an AI agent that reads, writes and runs their cells with you.
+
+```bash
+pip install jupyter-react
+jupyter-react serve ./notebooks
+```
+
+![jupyter-react serve: the notebooks of a directory are listed, one is opened, its cells are run on a local kernel and show a table and a chart, a new cell is typed and run, and the notebook is saved](https://images.datalayer.io/products/jupyter/jupyter-react-serve.gif)
+
 ## 📦 Packages
 
 | Package                                                              | Version                                                                                                                                         | Description                             |

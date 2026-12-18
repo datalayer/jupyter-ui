@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2021-Present Datalayer, Inc.
+ *
+ * MIT License
+ */
+
+/**
+ * The entry of `jupyter-react serve`'s interface: the host's configuration
+ * first (where the kernels are, where the agent's model is), then the shell.
+ */
+
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import * as Reactor from '@datalayer/reactor';
+import { setReactorSharedModules } from '@datalayer/reactor';
+import * as ReactorReact from '@datalayer/reactor/react';
+import {
+  ScrollbarStyles,
+  ThemedProvider,
+  useThemeStore,
+} from '@datalayer/primer-addons';
+import App, { type NotebooksHostConfig } from './App';
+import { BACKEND_URL } from './backend';
+import './styles.css';
+
+/** One React for the page, for an extension that would bring its own. */
+setReactorSharedModules({
+  react: React,
+  '@datalayer/reactor': Reactor,
+  '@datalayer/reactor/react': ReactorReact,
+});
+
+/** What the host was started with. A page served by anything else gets none, and says so. */
+async function hostConfig(): Promise<NotebooksHostConfig> {
+  try {
+    const response = await fetch(`${BACKEND_URL}/config`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      return {};
+    }
+    const body = (await response.json()) as {
+      jupyter?: { url?: unknown; token?: unknown } | null;
+      ai_inference_url?: unknown;
+    };
+    const { url, token } = body.jupyter ?? {};
+    return {
+      jupyter:
+        typeof url === 'string' && typeof token === 'string'
+          ? { url, token }
+          : undefined,
+      aiInferenceUrl:
+        typeof body.ai_inference_url === 'string'
+          ? body.ai_inference_url
+          : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** Metal, dark, until the reader picks another theme: applied once, then the choice is theirs (as Decks, Docs and Cells). */
+const DEFAULT_THEME_APPLIED = 'datalayer-jupyter-react-default-theme';
+
+function applyDefaultTheme(): void {
+  if (window.localStorage.getItem(DEFAULT_THEME_APPLIED) === 'metal-dark') {
+    return;
+  }
+  const store = useThemeStore.getState();
+  store.setTheme('metal', false);
+  store.setColorMode('dark');
+  window.localStorage.setItem(DEFAULT_THEME_APPLIED, 'metal-dark');
+}
+
+applyDefaultTheme();
+void hostConfig().then(config =>
+  createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <ThemedProvider useStore={useThemeStore}>
+        <ScrollbarStyles global />
+        <App config={config} />
+      </ThemedProvider>
+    </React.StrictMode>
+  )
+);

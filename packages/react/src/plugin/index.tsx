@@ -1,0 +1,127 @@
+/*
+ * Copyright (c) 2021-Present Datalayer, Inc.
+ *
+ * MIT License
+ */
+
+/**
+ * `@datalayer/jupyter-react/plugin` — the notebooks of a directory, as a
+ * Reactor plugin.
+ *
+ * It lists the notebooks the notebooks API serves (`jupyter-react serve`'s
+ * `/notebooks`), opens one in jupyter-react's `Notebook` on a kernel of the
+ * Jupyter server the host names, and saves it back. Its commands — find,
+ * open, create, save, and the notebook tools of `@datalayer/jupyter-react/tools`
+ * run on the open notebook — are contributed to the reactor's `AgentTools`
+ * point, so an agent mounted beside it (agent-runtimes' page agent) works on
+ * the notebook with no tool of its own.
+ *
+ * ```ts
+ * configurePlugin(NotebooksPlugin, {
+ *   backendUrl: window.location.origin,
+ *   jupyter: { url, token },
+ * });
+ * ```
+ *
+ * @module plugin
+ */
+
+import type { JSX } from 'react';
+import { AgentTools, contribution, definePlugin } from '@datalayer/reactor';
+import type { ReactorReactOutput } from '@datalayer/reactor/react';
+import { NOTEBOOKS_AGENT_TOOLS, NOTEBOOKS_TOOLS_NAME } from './agentTools';
+import { registerNotebookCommands } from './commands';
+import { NotebooksSidebar } from './NotebooksList';
+import { NotebooksView } from './NotebooksView';
+import { ShellView } from './points';
+import {
+  configureNotebooks,
+  loadNotebooks,
+  type JupyterServerConnection,
+} from './store';
+
+export const NOTEBOOKS_PLUGIN_NAME = '@datalayer/jupyter-react/plugin';
+
+export type NotebooksPluginConfig = {
+  /** Where the list of notebooks renders, beside the page. */
+  listSlot: string;
+  /** Where the open notebook (or, with none open, the cards) renders. */
+  slot: string;
+  /** The host serving `/notebooks`. */
+  backendUrl?: string;
+  /** The Jupyter server the cells run on. Without one, a notebook opens with no kernel. */
+  jupyter?: JupyterServerConnection;
+  /** Whether to contribute a "Notebooks" view to the shell's selector. */
+  shellView: boolean;
+  shellViewOrder: number;
+};
+
+export const NotebooksPlugin = definePlugin<
+  NotebooksPluginConfig,
+  unknown,
+  ReactorReactOutput
+>({
+  name: NOTEBOOKS_PLUGIN_NAME,
+  version: '1.0.0',
+  displayName: 'Notebooks',
+  description:
+    'The Jupyter notebooks of a directory: list them, open one, edit and run it.',
+  octicon: 'book',
+  emoji: '\u{1F4D3}',
+  config: {
+    listSlot: 'sidebar',
+    slot: 'main',
+    backendUrl: undefined,
+    jupyter: undefined,
+    shellView: true,
+    shellViewOrder: 40,
+  },
+  contributes: [
+    contribution(AgentTools, NOTEBOOKS_AGENT_TOOLS, {
+      id: NOTEBOOKS_TOOLS_NAME,
+    }),
+  ],
+  register: ({ registerCommand }) => registerNotebookCommands(registerCommand),
+  build: ({ config, contribute }) => {
+    if (config.shellView) {
+      contribute(
+        ShellView,
+        { id: 'notebooks', title: 'Notebooks', order: config.shellViewOrder },
+        { id: 'notebooks-view' }
+      );
+    }
+    configureNotebooks({
+      backendUrl: config.backendUrl,
+      jupyter: config.jupyter,
+    });
+    // Unawaited: the list renders empty and fills, and says it when it cannot.
+    void loadNotebooks().catch(() => undefined);
+    return {
+      components: [
+        {
+          id: 'notebooks-list',
+          slot: config.listSlot,
+          Component: NotebooksSidebar as () => JSX.Element,
+        },
+        {
+          id: 'notebooks-view',
+          slot: config.slot,
+          Component: NotebooksView as () => JSX.Element,
+        },
+      ],
+    };
+  },
+});
+
+export {
+  NOTEBOOKS_AGENT_TOOLS,
+  NOTEBOOKS_COMMANDS,
+  notebookToolCommandOf,
+} from './agentTools';
+export { registerNotebookCommands } from './commands';
+export { NotebooksList, NotebooksSidebar } from './NotebooksList';
+export { NotebooksView } from './NotebooksView';
+export { NotebookWorkspace } from './NotebookWorkspace';
+export { ShellView } from './points';
+export * from './store';
+export default NotebooksPlugin;

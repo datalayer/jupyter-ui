@@ -1,0 +1,177 @@
+# Copyright (c) 2021-Present Datalayer, Inc.
+#
+# MIT License
+
+"""`jupyter-react serve`: the notebooks API, the host's config, the kernels' server, the CLI plugin."""
+
+import json
+import urllib.error
+import urllib.request
+
+import pytest
+from fastapi.testclient import TestClient
+
+from jupyter_react.cli import app as cli_app
+from jupyter_react.cli import plugin
+from jupyter_react.host import create_app
+from jupyter_react.sandbox import JupyterConnection, LocalJupyterServer
+from jupyter_react.storage import NotebookStore
+
+
+def _notebook(*sources: str, heading: str | None = None) -> dict:
+    cells = []
+    if heading:
+        cells.append({"cell_type": "markdown", "metadata": {}, "source": [f"# {heading}\n", "text"]})
+    cells += [
+        {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": source}
+        for source in sources
+    ]
+    return {"cells": cells, "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+
+
+@pytest.fixture
+def served(tmp_path):
+    (tmp_path / "intro.ipynb").write_text(json.dumps(_notebook("1 + 1", heading="Introduction")))
+    (tmp_path / "analysis").mkdir()
+    (tmp_path / "analysis" / "sales.ipynb").write_text(json.dumps(_notebook("a = 1", "a")))
+    (tmp_path / ".hidden").mkdir()
+    (tmp_path / ".hidden" / "secret.ipynb").write_text(json.dumps(_notebook()))
+    (tmp_path / "analysis" / ".ipynb_checkpoints").mkdir()
+    (tmp_path / "analysis" / ".ipynb_checkpoints" / "sales-checkpoint.ipynb").write_text("{}")
+    (tmp_path / "notes.txt").write_text("not a notebook")
+    return tmp_path
+
+
+def test_lists_the_notebooks_of_the_directory_and_none_hidden(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    body = client.get("/notebooks").json()
+    assert body["directory"] == str(served.resolve())
+    listed = {n["path"]: n for n in body["notebooks"]}
+    assert sorted(listed) == ["analysis/sales.ipynb", "intro.ipynb"]
+    assert listed["intro.ipynb"]["title"] == "Introduction"
+    assert listed["intro.ipynb"]["cells"] == 2
+    assert listed["analysis/sales.ipynb"]["folder"] == "analysis"
+    assert listed["analysis/sales.ipynb"]["title"] is None
+
+
+def test_reads_writes_and_creates_a_notebook(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    read = client.get("/notebooks/analysis/sales.ipynb").json()
+    assert [c["source"] for c in read["content"]["cells"]] == ["a = 1", "a"]
+
+    content = read["content"]
+    content["cells"].append({"cell_type": "markdown", "metadata": {}, "source": "done"})
+    saved = client.put("/notebooks/analysis/sales.ipynb", json={"content": content})
+    assert saved.status_code == 200 and saved.json()["cells"] == 3
+    on_disk = json.loads((served / "analysis" / "sales.ipynb").read_text())
+    assert on_disk["cells"][-1]["source"] == "done"
+
+    created = client.post("/notebooks", json={"path": "new/untitled.ipynb"})
+    assert created.status_code == 201
+    assert json.loads((served / "new" / "untitled.ipynb").read_text())["nbformat"] == 4
+    assert client.post("/notebooks", json={"path": "new/untitled.ipynb"}).status_code == 409
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["../outside.ipynb", "analysis/../../outside.ipynb", ".hidden/secret.ipynb", "notes.txt", "%2Fetc%2Fpasswd.ipynb"],
+)
+def test_refuses_paths_that_are_not_notebooks_inside(served, path):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    assert client.get(f"/notebooks/{path}").status_code in (400, 404)
+    assert client.put(f"/notebooks/{path}", json={"content": _notebook()}).status_code in (400, 404, 405)
+    assert not (served.parent / "outside.ipynb").exists()
+
+
+def test_refuses_to_write_what_is_not_a_notebook(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    assert client.put("/notebooks/intro.ipynb", json={"content": {"cells": "no"}}).status_code == 422
+    assert json.loads((served / "intro.ipynb").read_text())["cells"][0]["cell_type"] == "markdown"
+
+
+def test_config_says_where_the_kernels_are(served):
+    connection = JupyterConnection(url="http://127.0.0.1:1", token="t")
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served, jupyter=connection, ai_inference_url="https://inference.example"), base_url="http://127.0.0.1:8796")
+    assert client.get("/config").json() == {
+        "directory": str(served.resolve()),
+        "jupyter": {"url": "http://127.0.0.1:1", "token": "t"},
+        "ai_inference_url": "https://inference.example",
+    }
+
+
+def test_the_store_lists_the_current_directory_by_default(served, monkeypatch):
+    monkeypatch.chdir(served)
+    assert [n.path for n in NotebookStore().list()] == ["analysis/sales.ipynb", "intro.ipynb"]
+
+
+def test_the_datalayer_cli_gets_the_notebooks_group():
+    manifest, extension = plugin()
+    assert manifest.name == "notebooks"
+    registered = []
+
+    class Cli:
+        def add_typer(self, typer_app, name):
+            registered.append((typer_app, name))
+
+    extension.provide_cli(Cli())
+    assert registered == [(cli_app, "notebooks")]
+
+
+def test_the_kernels_server_starts_in_the_directory_and_stops(served):
+    server = LocalJupyterServer(served)
+    with server as connection:
+        request = urllib.request.Request(
+            f"{connection.url}/api/contents/analysis", headers={"Authorization": f"token {connection.token}"}
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            names = [item["name"] for item in json.loads(response.read())["content"]]
+        assert "sales.ipynb" in names
+        refused = urllib.request.Request(f"{connection.url}/api/contents")
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(refused, timeout=10)
+    assert server.connection is None
+
+
+@pytest.mark.parametrize(
+    ("headers", "status"),
+    [
+        ({}, 200),
+        ({"Origin": "http://127.0.0.1:8796"}, 200),
+        ({"Origin": "https://elsewhere.example"}, 403),
+        ({"Host": "rebound.example:8796"}, 403),
+    ],
+)
+def test_the_token_and_the_notebooks_answer_this_hosts_own_page_only(served, headers, status):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    assert client.get("/config", headers=headers).status_code == status
+    assert client.get("/notebooks", headers=headers).status_code == status
+
+
+def test_serve_refuses_an_interface_other_machines_reach(served):
+    from typer.testing import CliRunner
+
+    from jupyter_react.cli import app as cli
+
+    result = CliRunner().invoke(cli, ["serve", str(served), "--host", "0.0.0.0", "--no-ui", "--no-open"])
+    assert result.exit_code == 1
+
+
+def test_a_notebook_whose_cells_are_not_a_list_is_listed_all_the_same(served):
+    (served / "odd.ipynb").write_text('{"cells": null}')
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    listed = client.get("/notebooks")
+    assert listed.status_code == 200
+    odd = next(entry for entry in listed.json()["notebooks"] if entry["path"] == "odd.ipynb")
+    assert odd["title"] is None and odd["cells"] is None
+
+
+def test_saves_at_once_each_write_a_file_of_their_own(served):
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = NotebookStore(served)
+    path = store.list()[0].path
+    content = store.get(path)["content"]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda _: store.put(path, content), range(40)))
+    assert store.get(path)["content"] == content
+    assert not [left for left in served.rglob(".*.tmp")]

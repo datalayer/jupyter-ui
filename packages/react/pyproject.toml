@@ -10,7 +10,7 @@ build-backend = "hatchling.build"
 name = "jupyter_react"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = [
     "Framework :: Jupyter",
     "Intended Audience :: Developers",
@@ -19,20 +19,29 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
 ]
 
 dependencies = [
     "datalayer_core",
+    # `jupyter-react serve`: a Reactor host (FastAPI, uvicorn) and its command.
+    "datalayer_reactor>=1.5.1",
+    "fastapi>=0.115.0",
+    # The kernels `serve` starts, and the default one they run.
+    "ipykernel>=6",
     "jupyter_server>=2.10,<3",
+    # The server extension (`jupyter_react.serverapplication`), imported with the package.
+    "jupyterlab_server>=2.25",
+    "typer>=0.12",
+    "uvicorn>=0.30.0",
 ]
 dynamic = ["version"]
 
 [project.optional-dependencies]
 test = [
     "coverage",
+    "httpx>=0.27",
     "pytest",
     "pytest-asyncio",
     "pytest-cov",
@@ -40,8 +49,13 @@ test = [
     "pytest-tornasync",
 ]
 
+# The command: `jupyter-react serve` serves the notebooks of a directory.
 [project.scripts]
-jupyter-react = "jupyter_react.serverapplication:main"
+jupyter-react = "jupyter_react.cli:main"
+
+# The same group inside the Datalayer CLI: `datalayer notebooks serve`.
+[project.entry-points."datalayer.cli"]
+notebooks = "jupyter_react.cli:plugin"
 
 [tool.hatch.version]
 path = "jupyter_react/__version__.py"
@@ -49,7 +63,9 @@ path = "jupyter_react/__version__.py"
 [tool.hatch.build]
 artifacts = [
   "jupyter_react/static",
-  "jupyter_react/templates"
+  "jupyter_react/templates",
+  # The interface of `jupyter-react serve`, built by `npm run build` in app/.
+  "share/datalayer/reactor/apps/jupyter-react",
 ]
 
 [tool.hatch.build.hooks.custom]
@@ -58,5 +74,7 @@ artifacts = [
 exclude = [".github", "binder", ".yarn"]
 
 [tool.hatch.build.targets.wheel.shared-data]
+# Where the reactor's `find_ui` looks for an installed interface.
+"share/datalayer/reactor/apps/jupyter-react" = "share/datalayer/reactor/apps/jupyter-react"
 "jupyter-config/server-config" = "etc/jupyter/jupyter_server_config.d"
 "jupyter-config/nb-config" = "etc/jupyter/jupyter_notebook_config.d"

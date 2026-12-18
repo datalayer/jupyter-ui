@@ -2,9 +2,9 @@
 #
 # MIT License
 
-"""The main for Jupyter React."""
+"""``python -m jupyter_react``: the ``jupyter-react`` command."""
 
-from .serverapplication import main
+from .cli import main
 
 if __name__ == "__main__":
     main()
