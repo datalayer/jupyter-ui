@@ -117,6 +117,8 @@ jobs:
   wheel:
     name: 'jupyter-react (wheel)'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       NODE_OPTIONS: '--max-old-space-size=8192'
     steps:
