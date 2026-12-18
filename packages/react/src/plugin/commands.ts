@@ -113,8 +113,8 @@ export function registerNotebookCommands(
       name: 'Show the notebooks',
       description: 'Close the open notebook and show the list',
       category: 'Notebooks',
-      execute: () => {
-        closeNotebook();
+      execute: async () => {
+        await closeNotebook();
         return { ok: true };
       },
     }),

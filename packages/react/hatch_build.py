@@ -116,6 +116,10 @@ def build_serve_app():
     """
     if os.path.isfile(APP_INDEX):
         return
+    # The app imports the plugin from the library's build (`file:..`): a
+    # checkout that never built it builds it first.
+    if not os.path.isfile(os.path.join(here, 'lib', 'plugin', 'index.js')):
+        check_call(['npm', 'run', 'build:lib'], cwd=here)
     workspace = os.path.join(here, '..', '..', '..', '..', 'node_modules')
     if not os.path.isdir(os.path.join(APP, 'node_modules')) and not os.path.isdir(workspace):
         check_call(['npm', 'install', '--no-audit', '--no-fund'], cwd=APP)

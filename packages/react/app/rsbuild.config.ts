@@ -8,10 +8,10 @@
  * The interface of `jupyter-react serve`, built into the Python wheel.
  *
  * The output lands under `share/datalayer/reactor/apps/jupyter-react`, which
- * is what the command serves and what `hatch` packages. In a production build
- * `__JUPYTER_REACT_BACKEND_URL__` is empty (the page and the API share an
- * origin); in development it points at the command's default port, where
- * `jupyter-react serve --no-open` runs beside `npm run dev`.
+ * is what the command serves and what `hatch` packages.
+ * `__JUPYTER_REACT_BACKEND_URL__` is empty: the page and the API share an
+ * origin. In development the API is proxied to the command's default port,
+ * where `jupyter-react serve --no-open` runs beside `npm run dev`.
  *
  * The rest is what Datalayer Decks' interface needs for the same stack
  * (Reactor, Primer, JupyterLab, agent-runtimes), and is explained there.
@@ -55,6 +55,9 @@ const checkout = (relative: string): string | undefined => {
 const primerAddons = checkout('../../../../../primer/addons');
 const reactor = checkout('../../../../../datalayer/reactor/src');
 
+/** Where `jupyter-react serve --no-open` runs beside `npm run dev`. */
+const DEV_HOST = process.env.JUPYTER_REACT_DEV_HOST ?? 'http://127.0.0.1:8796';
+
 export default defineConfig({
   plugins: [
     pluginReact(),
@@ -63,9 +66,10 @@ export default defineConfig({
   source: {
     entry: { index: './src/main.tsx' },
     define: {
+      // Empty: the page and the API share an origin, in the wheel and in
+      // development alike (the development server proxies the API, below).
       __JUPYTER_REACT_BACKEND_URL__: JSON.stringify(
-        process.env.JUPYTER_REACT_BACKEND_URL ??
-          (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8796')
+        process.env.JUPYTER_REACT_BACKEND_URL ?? ''
       ),
       __JUPYTER_REACT_AI_INFERENCE_URL__: JSON.stringify(
         process.env.DATALAYER_AI_INFERENCE_URL ?? ''
@@ -127,7 +131,27 @@ export default defineConfig({
       'next/router': false,
     },
   },
-  server: { port: 5196 },
+  server: {
+    port: 5196,
+    // The host answers its own page only (its `Host` and `Origin`), so the
+    // development server asks in the page's place: same origin for the
+    // browser, the host's own for the host. A navigation to a notebook's
+    // address gets the interface.
+    proxy: Object.fromEntries(
+      ['/config', '/notebooks'].map(route => [
+        route,
+        {
+          target: DEV_HOST,
+          changeOrigin: true,
+          headers: { Origin: DEV_HOST },
+          bypass: (request: { headers: { accept?: string } }) =>
+            request.headers.accept?.includes('text/html')
+              ? '/index.html'
+              : undefined,
+        },
+      ])
+    ),
+  },
   output: {
     distPath: { root: '../share/datalayer/reactor/apps/jupyter-react' },
     cleanDistPath: true,

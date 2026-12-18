@@ -55,6 +55,8 @@ export type NotebooksState = {
   content?: INotebookContent;
   /** Why the last notebook asked for did not open. */
   openError?: string;
+  /** Whether the editor holds changes its file does not. */
+  dirty: boolean;
   /** When it was last saved, by this page. */
   savedAt?: Date;
   saving: boolean;
@@ -65,6 +67,7 @@ export const notebooksStore = createStore<NotebooksState>(() => ({
   entries: [],
   loading: false,
   saving: false,
+  dirty: false,
 }));
 
 export const useNotebooksState = (): NotebooksState => useStore(notebooksStore);
@@ -138,9 +141,61 @@ export async function loadNotebooks(): Promise<NotebookEntry[]> {
   }
 }
 
-/** Read a notebook and show it. */
+/** The open notebook as its file holds it, serialized: what "unsaved" is said against. */
+let baseline: string | undefined;
+
+const serialized = (): string | undefined => {
+  const model = openAdapter()?.model;
+  return model ? JSON.stringify(model.toJSON()) : undefined;
+};
+
+/** The editor, as it now is, is what the file holds: said once it has loaded. */
+export function baselineOpenNotebook(): void {
+  baseline = serialized();
+  notebooksStore.setState({ dirty: false });
+}
+
+/** Whether the editor holds what its file does not, looked at again. */
+export function checkOpenNotebookDirty(): void {
+  const now = serialized();
+  if (baseline === undefined || now === undefined) {
+    return;
+  }
+  const dirty = now !== baseline;
+  if (getNotebooksState().dirty !== dirty) {
+    notebooksStore.setState({ dirty });
+  }
+}
+
+/**
+ * Which request to open is the latest: an answer that arrives after a newer
+ * request, or after a close, is dropped.
+ */
+let opening = 0;
+
+/**
+ * Before the editor is replaced or closed: what it holds and its file does
+ * not is written first. A save that fails throws, and the notebook stays.
+ */
+async function saveBeforeLeaving(): Promise<void> {
+  checkOpenNotebookDirty();
+  if (getNotebooksState().dirty && openAdapter()?.model) {
+    await saveOpenNotebook();
+  }
+}
+
+/**
+ * Read a notebook and show it. The notebook already open stays as it is:
+ * reading its file again would replace what the editor holds.
+ */
 export async function openNotebook(path: string): Promise<void> {
+  if (getNotebooksState().open === path) {
+    notebooksStore.setState({ openError: undefined });
+    return;
+  }
+  const request = ++opening;
   try {
+    await saveBeforeLeaving();
     const response = await fetch(api(path), {
       headers: { Accept: 'application/json' },
     });
@@ -148,27 +203,43 @@ export async function openNotebook(path: string): Promise<void> {
       throw new Error(`Could not open ${path}: ${await failure(response)}`);
     }
     const body = (await response.json()) as { content: INotebookContent };
+    if (request !== opening) {
+      return;
+    }
+    baseline = undefined;
     notebooksStore.setState({
       open: path,
       content: body.content,
       openError: undefined,
       savedAt: undefined,
       saveError: undefined,
+      dirty: false,
     });
   } catch (error) {
-    notebooksStore.setState({
-      openError: String((error as Error).message ?? error),
-    });
+    if (request === opening) {
+      notebooksStore.setState({
+        openError: String((error as Error).message ?? error),
+      });
+    }
     throw error;
   }
 }
 
-export function closeNotebook(): void {
+/** Close the open notebook, its unsaved changes written first. */
+export async function closeNotebook(): Promise<void> {
+  const request = ++opening;
+  await saveBeforeLeaving();
+  if (request !== opening) {
+    return;
+  }
+  baseline = undefined;
   notebooksStore.setState({
     open: undefined,
     content: undefined,
+    openError: undefined,
     savedAt: undefined,
     saveError: undefined,
+    dirty: false,
   });
 }
 
@@ -205,18 +276,24 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
   }
   notebooksStore.setState({ saving: true, saveError: undefined });
   try {
+    const content = JSON.stringify(model.toJSON());
+    const sent = JSON.stringify({ content: JSON.parse(content) });
     const response = await fetch(api(open), {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify({ content: model.toJSON() }),
+      body: sent,
     });
     if (!response.ok) {
       throw new Error(`Could not save ${open}: ${await failure(response)}`);
     }
     const entry = (await response.json()) as NotebookEntry;
+    if (getNotebooksState().open === open) {
+      // What was written is what the file holds; typed since is unsaved.
+      baseline = content;
+    }
     notebooksStore.setState(state => ({
       saving: false,
       savedAt: new Date(),
@@ -224,6 +301,7 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
         each.path === entry.path ? entry : each
       ),
     }));
+    checkOpenNotebookDirty();
     return entry;
   } catch (error) {
     notebooksStore.setState({

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -137,7 +138,7 @@ class NotebookStore:
                 content = json.loads(path.read_text(encoding="utf-8"))
                 title = _title_of(content)
                 cells = len(content.get("cells", []))
-            except (OSError, ValueError, AttributeError):
+            except (OSError, ValueError, AttributeError, TypeError):
                 pass  # listed all the same: the name is enough to open it and see
         folder = str(PurePosixPath(relative).parent)
         return NotebookSummary(
@@ -174,9 +175,17 @@ class NotebookStore:
             raise ValueError("A notebook needs a `cells` list and an `nbformat` number.")
         path = self._path(notebook)
         path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(f".{path.name}.tmp")
-        temporary.write_text(json.dumps(content, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        temporary.replace(path)
+        # A file of its own for each write, hidden (so never listed) and in the
+        # notebook's folder (so the rename is atomic): two saves of one
+        # notebook at once each rename their own.
+        handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+        temporary = Path(name)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as file:
+                file.write(json.dumps(content, indent=1, ensure_ascii=False) + "\n")
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
         return self._summary(path).to_dict()
 
     def create(self, notebook: str) -> dict[str, Any]:

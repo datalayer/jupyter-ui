@@ -154,3 +154,24 @@ def test_serve_refuses_an_interface_other_machines_reach(served):
 
     result = CliRunner().invoke(cli, ["serve", str(served), "--host", "0.0.0.0", "--no-ui", "--no-open"])
     assert result.exit_code == 1
+
+
+def test_a_notebook_whose_cells_are_not_a_list_is_listed_all_the_same(served):
+    (served / "odd.ipynb").write_text('{"cells": null}')
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    listed = client.get("/notebooks")
+    assert listed.status_code == 200
+    odd = next(entry for entry in listed.json()["notebooks"] if entry["path"] == "odd.ipynb")
+    assert odd["title"] is None and odd["cells"] is None
+
+
+def test_saves_at_once_each_write_a_file_of_their_own(served):
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = NotebookStore(served)
+    path = store.list()[0].path
+    content = store.get(path)["content"]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda _: store.put(path, content), range(40)))
+    assert store.get(path)["content"] == content
+    assert not [left for left in served.rglob(".*.tmp")]

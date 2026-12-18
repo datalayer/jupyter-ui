@@ -28,7 +28,11 @@ dependencies = [
     # `jupyter-react serve`: a Reactor host (FastAPI, uvicorn) and its command.
     "datalayer_reactor>=1.5.1",
     "fastapi>=0.115.0",
+    # The kernels `serve` starts, and the default one they run.
+    "ipykernel>=6",
     "jupyter_server>=2.10,<3",
+    # The server extension (`jupyter_react.serverapplication`), imported with the package.
+    "jupyterlab_server>=2.25",
     "typer>=0.12",
     "uvicorn>=0.30.0",
 ]

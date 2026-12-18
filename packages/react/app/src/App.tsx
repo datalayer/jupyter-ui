@@ -91,7 +91,7 @@ function useAddressBar(): void {
       if (notebook) {
         void openNotebook(notebook).catch(() => undefined);
       } else if (wrote.current) {
-        closeNotebook();
+        void closeNotebook().catch(() => undefined);
       }
     };
     apply();
@@ -147,7 +147,7 @@ function HomeButton() {
     <Button
       size="small"
       leadingVisual={HomeIcon}
-      onClick={() => closeNotebook()}
+      onClick={() => void closeNotebook().catch(() => undefined)}
     >
       Home
     </Button>

@@ -23,6 +23,7 @@ import secrets
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -58,6 +59,7 @@ class LocalJupyterServer:
         self.root_dir = Path(root_dir).resolve()
         self.startup_timeout = startup_timeout
         self._process: subprocess.Popen[bytes] | None = None
+        self._log: Any = None
         self.connection: JupyterConnection | None = None
 
     def start(self) -> JupyterConnection:
@@ -67,6 +69,7 @@ class LocalJupyterServer:
         # The token travels in the environment, not on the command line, where
         # any user of the machine could read it from the process list.
         env = {**os.environ, "JUPYTER_TOKEN": token}
+        self._log = tempfile.TemporaryFile(prefix="jupyter-react-kernels-")
         self._process = subprocess.Popen(
             [
                 sys.executable,
@@ -84,14 +87,18 @@ class LocalJupyterServer:
             ],
             env=env,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
+            # To a file, not a pipe: nobody reads a pipe while the server
+            # runs, and a full one would stall its logging, then its answers.
+            stderr=self._log,
             preexec_fn=_die_with_parent if sys.platform == "linux" else None,
         )
         deadline = time.monotonic() + self.startup_timeout
         while time.monotonic() < deadline:
             if self._process.poll() is not None:
-                error = (self._process.stderr.read() if self._process.stderr else b"").decode(errors="replace")
+                self._log.seek(0)
+                error = self._log.read().decode(errors="replace")
                 self._process = None
+                self._close_log()
                 raise RuntimeError(f"The Jupyter server for the kernels exited at start:\n{error[-2000:]}")
             if _answers(url, token):
                 self.connection = JupyterConnection(url=url, token=token)
@@ -103,14 +110,22 @@ class LocalJupyterServer:
     def stop(self) -> None:
         process, self._process = self._process, None
         self.connection = None
-        if process is None or process.poll() is not None:
-            return
-        process.terminate()
         try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=5)
+            if process is None or process.poll() is not None:
+                return
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+        finally:
+            self._close_log()
+
+    def _close_log(self) -> None:
+        log, self._log = self._log, None
+        if log is not None:
+            log.close()
 
     def __enter__(self) -> JupyterConnection:
         return self.start()
