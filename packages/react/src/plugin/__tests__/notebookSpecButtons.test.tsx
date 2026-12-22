@@ -189,8 +189,8 @@ describe('Export', () => {
     render(true);
     const exporting = group('Export').querySelectorAll('button');
     const importing = group('Import').querySelectorAll('button');
-    expect([...exporting].every(button => !button.disabled)).toBe(true);
-    expect([...importing].every(button => button.disabled)).toBe(true);
+    expect(Array.from(exporting).every(button => !button.disabled)).toBe(true);
+    expect(Array.from(importing).every(button => button.disabled)).toBe(true);
     press(group('Export').querySelector('[data-part="main"]')!);
     expect(downloads).toHaveLength(1);
   });
