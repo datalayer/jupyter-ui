@@ -9,6 +9,9 @@
  * through the notebooks API. A notebook of the served directory runs on a
  * kernel in the browser (Pyodide): nothing it runs reaches the machine. A
  * notebook of a space runs on a kernel of the Jupyter server the host names.
+ * An example shows read-only, with no kernel: Make a copy writes a copy of it
+ * in the directory, which is edited and run. Export and Import sit beside
+ * Save (see `NotebookSpecButtons`).
  *
  * The toolbar's own Save (and the notebook's save command) asks the notebook
  * store for a save; this view answers that request by writing the file, so
@@ -25,18 +28,27 @@ import {
   useSystemColorMode,
   useThemeStore,
 } from '@datalayer/primer-addons';
-import { CheckIcon, DownloadIcon } from '@primer/octicons-react';
+import {
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  LockIcon,
+} from '@primer/octicons-react';
 import { Notebook } from '../components/notebook/Notebook';
 import { notebookStore } from '../components/notebook/NotebookState';
 import { CellSidebarExtension } from '../components/notebook/cell/sidebar/CellSidebarExtension';
 import { NotebookToolbar } from '../components/notebook/toolbar/NotebookToolbar';
+import { ServiceManagerLess } from '../jupyter/services/ServiceManagerLess';
 import { JupyterReactTheme } from '../theme/JupyterReactTheme';
+import { NotebookSpecButtons, type SpecMessage } from './NotebookSpecButtons';
 import { type NotebookBackend, useNotebookKernel } from './notebookKernel';
 import {
   baselineOpenNotebook,
   checkOpenNotebookDirty,
   notebookIdOf,
+  notebooksStore,
   openAdapter,
+  openExample,
   saveOpenNotebook,
   useNotebooksState,
   type JupyterServerConnection,
@@ -207,6 +219,58 @@ const NotebookOnKernel = ({
   );
 };
 
+/** Where a cell's drag starts: its input prompt. */
+const PROMPT = '.jp-InputPrompt';
+
+/**
+ * An example as it ships, read-only: no cell edits, adds, deletes or moves,
+ * no toolbar, and no kernel, so nothing runs and nothing is saved.
+ */
+const ExampleNotebook = ({ path }: { path: string }): JSX.Element => {
+  const { content } = useNotebooksState();
+  // No server is asked: an example is read, never run.
+  const serviceManager = useMemo(() => new ServiceManagerLess(), []);
+  const holder = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = holder.current;
+    if (!node) {
+      return;
+    }
+    // A cell is dragged by its prompt: on an example, the prompt moves nothing.
+    const still = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.(PROMPT)) {
+        event.stopPropagation();
+      }
+    };
+    node.addEventListener('mousedown', still, true);
+    return () => node.removeEventListener('mousedown', still, true);
+  }, [content]);
+  if (!content) {
+    return <Spinner size="small" />;
+  }
+  return (
+    <Box ref={holder} data-read-only-example={path}>
+      <Notebook
+        key={notebookIdOf(path)}
+        id={notebookIdOf(path)}
+        nbformat={content}
+        serviceManager={serviceManager}
+        readonly
+        height="calc(100dvh - 190px)"
+      />
+    </Box>
+  );
+};
+
+/** Make a copy of the open example in the directory, and open the copy. */
+const copyExample = (name: string): void => {
+  void openExample(name).catch(error =>
+    notebooksStore.setState({
+      openError: String((error as Error).message ?? error),
+    })
+  );
+};
+
 /** The backend of every notebook of the directory: the browser. */
 const BROWSER: NotebookBackend = { kind: 'browser' };
 
@@ -269,12 +333,20 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
     openError,
     dirty,
     entries,
+    examples,
     space,
+    example,
   } = useNotebooksState();
   useSaveShortcut();
+  const [specMessage, setSpecMessage] = useState<SpecMessage>();
+  // Another notebook: what the buttons said was about the last one.
+  useEffect(() => setSpecMessage(undefined), [path]);
   const colorMode = useThemeStore(state => state.colorMode);
   const systemMode = useSystemColorMode();
-  const entry = entries.find(each => each.path === path);
+  const entry = example
+    ? examples.find(each => each.path === example)
+    : entries.find(each => each.path === path);
+  const name = space?.title ?? path.split('/').at(-1) ?? path;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <Box
@@ -298,7 +370,20 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
           >
             {space?.title ?? entry?.title ?? path.split('/').at(-1)}
           </Text>
-          {space ? (
+          {example ? (
+            <Text
+              sx={{
+                fontSize: 0,
+                color: 'fg.muted',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+              }}
+            >
+              <LockIcon size={12} /> An example, read-only: make a copy to edit
+              and run it.
+            </Text>
+          ) : space ? (
             <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
               {space.saves
                 ? `From ${space.name}: Save writes it back to the space.`
@@ -311,7 +396,19 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
             </Text>
           )}
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            flexWrap: 'wrap',
+          }}
+        >
+          <NotebookSpecButtons
+            name={name}
+            readOnly={Boolean(example)}
+            onMessage={setSpecMessage}
+          />
           {dirty && !saving ? (
             <Text sx={{ fontSize: 0, color: 'fg.muted' }}>Unsaved changes</Text>
           ) : savedAt && !saving ? (
@@ -327,23 +424,44 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
               <CheckIcon size={12} /> Saved {savedAt.toLocaleTimeString()}
             </Text>
           ) : null}
-          <Button
-            variant="primary"
-            leadingVisual={DownloadIcon}
-            disabled={saving || (space !== undefined && !space.saves)}
-            onClick={() => void saveOpenNotebook().catch(() => undefined)}
-          >
-            {saving
-              ? 'Saving…'
-              : space?.saves
-                ? `Save to ${space.name}`
-                : 'Save'}
-          </Button>
+          {example ? (
+            <Button
+              variant="primary"
+              leadingVisual={CopyIcon}
+              onClick={() => copyExample(example)}
+            >
+              Make a copy
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              leadingVisual={DownloadIcon}
+              disabled={saving || (space !== undefined && !space.saves)}
+              onClick={() => void saveOpenNotebook().catch(() => undefined)}
+            >
+              {saving
+                ? 'Saving…'
+                : space?.saves
+                  ? `Save to ${space.name}`
+                  : 'Save'}
+            </Button>
+          )}
         </Box>
       </Box>
       {openError ? <Flash variant="danger">{openError}</Flash> : null}
       {saveError ? <Flash variant="danger">{saveError}</Flash> : null}
-      {space === undefined ? (
+      {specMessage ? (
+        <Flash variant={specMessage.variant}>{specMessage.text}</Flash>
+      ) : null}
+      {example ? (
+        <JupyterReactTheme
+          colormode={colorMode === 'auto' ? systemMode : colorMode}
+          useBaseStyles={false}
+          backgroundColor="transparent"
+        >
+          <ExampleNotebook path={path} />
+        </JupyterReactTheme>
+      ) : space === undefined ? (
         // A notebook of the served directory: its kernel is in the browser.
         <JupyterReactTheme
           colormode={colorMode === 'auto' ? systemMode : colorMode}

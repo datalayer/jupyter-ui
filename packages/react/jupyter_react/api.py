@@ -2,9 +2,9 @@
 #
 # MIT License
 
-"""The notebooks API: list the served directory's notebooks, read, write and create one.
+"""The notebooks API: list the served directory's notebooks, read, write and create one; read an example.
 
-Mounted under ``/notebooks`` by ``jupyter-react server``. A notebook's address
+Mounted under ``/notebooks`` (and the examples under ``/examples``) by ``jupyter-react server``. A notebook's address
 in the interface is the same as its JSON's (``/notebooks/<path>``): a browser
 navigating there gets the interface, which opens the notebook; a ``fetch``
 gets the JSON.
@@ -96,5 +96,19 @@ def build_notebooks_router(store: NotebookStore, ui_index: Path | None = None) -
             raise HTTPException(status_code=400, detail=f"Not a notebook path: {error}") from error
         except NotebookExists as error:
             raise HTTPException(status_code=409, detail=f"{payload.path or payload.example} already exists") from error
+
+    return router
+
+
+def build_examples_router(store: NotebookStore) -> APIRouter:
+    """The examples the package ships, read as they are: an example opens read-only, and a copy is what is edited."""
+    router = APIRouter(prefix="/examples", tags=["notebooks"])
+
+    @router.get("/{example}")
+    def get_example(example: str) -> dict[str, Any]:
+        try:
+            return store.example(example)
+        except NotebookNotFound as error:
+            raise HTTPException(status_code=404, detail=f"No example {example}") from error
 
     return router

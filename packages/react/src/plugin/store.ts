@@ -18,14 +18,19 @@
  * is open under `space/<id>` and saved back to its space; it is not a file of
  * the served directory.
  *
+ * An example, opened here ({@link viewExample}), is open under
+ * `example/<name>`, read-only: nothing writes it, and Make a copy
+ * ({@link openExample}) is how it is edited.
+ *
  * @module plugin/store
  */
 
-import type { INotebookContent } from '@jupyterlab/nbformat';
+import type { ICell, INotebookContent } from '@jupyterlab/nbformat';
 import type { OpenArtifactRequest } from '@datalayer/reactor';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { notebookStore } from '../components/notebook/NotebookState';
+import type { ImportPlan } from './notebookSpec';
 
 /** One notebook of the served directory, as the API lists it. */
 export type NotebookEntry = {
@@ -52,7 +57,7 @@ export type NotebooksState = {
   /** The served directory, as the server says it. */
   directory?: string;
   entries: NotebookEntry[];
-  /** The examples the command ships: each opens as a copy in the directory ({@link openExample}); `path` is the example's file name. */
+  /** The examples the command ships: each opens read-only ({@link viewExample}), and a copy of it in the directory is edited ({@link openExample}); `path` is the example's file name. */
   examples: NotebookEntry[];
   loading: boolean;
   error?: string;
@@ -70,6 +75,8 @@ export type NotebooksState = {
   saveError?: string;
   /** When the open notebook came from one of the reader's spaces: which, and whether Save writes to it. */
   space?: SpaceOrigin;
+  /** When the open notebook is an example: its file name. It is read-only. */
+  example?: string;
 };
 
 /** Where a notebook opened from a space came from. */
@@ -116,6 +123,17 @@ const api = (path = ''): string => {
     );
   }
   return `${backendUrl.replace(/\/+$/, '')}/notebooks${path ? notebookAddress(path).slice('/notebooks'.length) : ''}`;
+};
+
+/** Where an example is read as it ships: `/examples/<name>`. */
+const examplesApi = (name: string): string => {
+  const { backendUrl } = getNotebooksState();
+  if (backendUrl === undefined) {
+    throw new Error(
+      'The notebooks plugin has no backend: configure `backendUrl`.'
+    );
+  }
+  return `${backendUrl.replace(/\/+$/, '')}/examples/${encodeURIComponent(name)}`;
 };
 
 const failure = async (response: Response): Promise<string> => {
@@ -205,9 +223,9 @@ let opening = 0;
  * not is written first. A save that fails throws, and the notebook stays.
  */
 async function saveBeforeLeaving(): Promise<void> {
-  const { space } = getNotebooksState();
-  if (space && !space.saves) {
-    // A copy has nowhere to go: what was typed in it goes with it.
+  const { space, example } = getNotebooksState();
+  if ((space && !space.saves) || example) {
+    // A copy has nowhere to go, an example is read-only: nothing to write.
     return;
   }
   checkOpenNotebookDirty();
@@ -248,6 +266,7 @@ export async function openNotebook(path: string): Promise<void> {
       saveError: undefined,
       dirty: false,
       space: undefined,
+      example: undefined,
     });
   } catch (error) {
     if (request === opening) {
@@ -276,6 +295,7 @@ export async function closeNotebook(): Promise<void> {
     saveError: undefined,
     dirty: false,
     space: undefined,
+    example: undefined,
   });
 }
 
@@ -328,6 +348,7 @@ export async function openSpaceNotebook(
       artifact: request.id,
       saves: spaceWrite !== undefined,
     },
+    example: undefined,
   });
 }
 
@@ -353,8 +374,67 @@ export async function createNotebook(
   return entry;
 }
 
+/** The folder an example is open under: `example/<name>`. */
+export const EXAMPLE_FOLDER = 'example';
+
+/** Why the open notebook cannot be changed, when it is an example; else nothing. */
+export const readOnlyReason = (): string | undefined => {
+  const { example } = getNotebooksState();
+  return example
+    ? `${example} is an example, read-only: make a copy of it to edit it.`
+    : undefined;
+};
+
 /**
- * Open an example: a copy of it is written in the served directory, under
+ * Open an example as it ships, read-only: its unsaved changes to the open
+ * notebook written first, then the example read and shown. Nothing writes it;
+ * Make a copy ({@link openExample}) is how it is edited.
+ */
+export async function viewExample(name: string): Promise<void> {
+  const path = `${EXAMPLE_FOLDER}/${name}`;
+  if (getNotebooksState().open === path) {
+    notebooksStore.setState({ openError: undefined });
+    return;
+  }
+  const request = ++opening;
+  try {
+    await saveBeforeLeaving();
+    const response = await fetch(examplesApi(name), {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Could not open the example ${name}: ${await failure(response)}`
+      );
+    }
+    const body = (await response.json()) as { content: INotebookContent };
+    if (request !== opening) {
+      return;
+    }
+    baseline = undefined;
+    spaceWrite = undefined;
+    notebooksStore.setState({
+      open: path,
+      content: body.content,
+      openError: undefined,
+      savedAt: undefined,
+      saveError: undefined,
+      dirty: false,
+      space: undefined,
+      example: name,
+    });
+  } catch (error) {
+    if (request === opening) {
+      notebooksStore.setState({
+        openError: String((error as Error).message ?? error),
+      });
+    }
+    throw error;
+  }
+}
+
+/**
+ * Make a copy of an example: a copy of it is written in the served directory, under
  * the first free name, so its code runs beside the directory's files; the
  * list is read again and the copy opened. The example itself is unchanged.
  */
@@ -394,6 +474,11 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
   const model = openAdapter()?.model;
   if (!open || !model) {
     throw new Error('No notebook is open to save.');
+  }
+  const readOnly = readOnlyReason();
+  if (readOnly) {
+    notebooksStore.setState({ saveError: readOnly });
+    throw new Error(readOnly);
   }
   const { space } = getNotebooksState();
   if (space) {
@@ -495,4 +580,54 @@ export function whenOpenNotebookReady(timeoutMs = 30000): Promise<void> {
     };
     check();
   });
+}
+
+/** The open notebook as its editor now holds it, nbformat. */
+export function openNotebookContent(): INotebookContent {
+  const model = openAdapter()?.model;
+  if (!model) {
+    throw new Error('No notebook is open to export.');
+  }
+  return model.toJSON() as INotebookContent;
+}
+
+/** The open notebook's active cell, nbformat, and its index. */
+export function openActiveCell(): { cell: ICell; index: number } {
+  const adapter = openAdapter();
+  const model = adapter?.model;
+  if (!adapter || !model) {
+    throw new Error('No notebook is open to export a cell of.');
+  }
+  const index = adapter.notebook.activeCellIndex;
+  if (index < 0 || index >= model.cells.length) {
+    throw new Error('No cell is selected: select the cell to export.');
+  }
+  return { cell: model.cells.get(index).toJSON() as ICell, index };
+}
+
+/**
+ * Apply an import to the open notebook's editor, checked first: the whole
+ * notebook replaced, or cells added after the last one. Refused on an
+ * example. What it changes is unsaved until Save.
+ */
+export function applyImportToOpenNotebook(plan: ImportPlan): void {
+  const readOnly = readOnlyReason();
+  if (readOnly) {
+    throw new Error(readOnly);
+  }
+  const model = openAdapter()?.model;
+  if (!model) {
+    throw new Error('No notebook is open to import into.');
+  }
+  const shared = model.sharedModel;
+  shared.transact(() => {
+    if (plan.mode === 'replace') {
+      shared.deleteCellRange(0, shared.cells.length);
+      shared.setMetadata(plan.notebook.metadata ?? {});
+      shared.insertCells(0, plan.notebook.cells);
+    } else {
+      shared.insertCells(shared.cells.length, plan.cells);
+    }
+  });
+  checkOpenNotebookDirty();
 }

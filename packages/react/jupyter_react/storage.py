@@ -105,6 +105,19 @@ def _modified(path: Path) -> str:
 EXAMPLES_DIRECTORY = Path(__file__).parent / "examples"
 
 
+def _example_source(example: str) -> Path:
+    """The file of an example the package lists, by its name.
+
+    Only a name the package lists: a path, in any platform's spelling
+    (``..\\x.ipynb``, ``C:\\x.ipynb``), is no example.
+    """
+    listed = {path.name: path for path in EXAMPLES_DIRECTORY.glob("*.ipynb") if path.is_file()}
+    source = listed.get(example)
+    if source is None:
+        raise NotebookNotFound(example)
+    return source
+
+
 class NotebookStore:
     """The ``.ipynb`` files under one directory."""
 
@@ -203,6 +216,12 @@ class NotebookStore:
         """The notebooks the package ships, by name."""
         return [self._summary(path, EXAMPLES_DIRECTORY) for path in sorted(EXAMPLES_DIRECTORY.glob("*.ipynb"))]
 
+    def example(self, example: str) -> dict[str, Any]:
+        """An example as it ships, to read: its summary and its content. Nothing is written."""
+        source = _example_source(example)
+        content = json.loads(source.read_text(encoding="utf-8"))
+        return {**self._summary(source, EXAMPLES_DIRECTORY).to_dict(), "content": content}
+
     def create_from_example(self, example: str, notebook: str | None = None) -> dict[str, Any]:
         """A copy of an example in the directory.
 
@@ -211,12 +230,7 @@ class NotebookStore:
         copy: the kernel works in the directory, and what is saved is the
         person's own file, never the package's.
         """
-        # Only a name the package lists: a path, in any platform's spelling
-        # (`..\\x.ipynb`, `C:\\x.ipynb`), is no example.
-        listed = {path.name: path for path in EXAMPLES_DIRECTORY.glob("*.ipynb") if path.is_file()}
-        source = listed.get(example)
-        if source is None:
-            raise NotebookNotFound(example)
+        source = _example_source(example)
         content = json.loads(source.read_text(encoding="utf-8"))
         if notebook is not None:
             # A new notebook that starts as the example: the name is the person's.

@@ -33,6 +33,8 @@ const esModules = [
   'vscode\\-ws\\-jsonrpc',
   'y\\-protocols',
   'y\\-websocket',
+  // Its browser entry, which jsdom resolves, is ESM.
+  'yaml',
   'yjs',
 ].join('|');
 

@@ -194,6 +194,21 @@ def test_examples_are_listed_and_opened_as_a_copy_in_the_directory(served):
     assert client.post("/notebooks", json={}).status_code == 422
 
 
+def test_an_example_is_read_as_it_ships_and_nothing_is_written(served):
+    client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
+    before = sorted(path.name for path in served.iterdir())
+    read = client.get("/examples/getting-started.ipynb")
+    assert read.status_code == 200
+    body = read.json()
+    assert body["path"] == "getting-started.ipynb" and body["title"]
+    assert isinstance(body["content"]["cells"], list) and len(body["content"]["cells"]) == body["cells"]
+    assert sorted(path.name for path in served.iterdir()) == before
+    for name in ("nope.ipynb", "..%5Cprivate.ipynb", "C:%5Csecret.ipynb"):
+        assert client.get(f"/examples/{name}").status_code == 404
+    # The examples answer this machine's own page only, as the notebooks do.
+    assert client.get("/examples/getting-started.ipynb", headers={"origin": "http://evil.test"}).status_code == 403
+
+
 def test_a_new_notebook_starts_as_an_example_under_the_path_asked_for(served):
     client = TestClient(create_app(with_ui=False, notebooks_dir=served), base_url="http://127.0.0.1:8796")
     made = client.post("/notebooks", json={"path": "mine/start.ipynb", "example": "getting-started.ipynb"})

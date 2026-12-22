@@ -116,6 +116,10 @@ export function addNotebookCommands(
   path?: string
 ): DisposableSet {
   const allCommands = new DisposableSet();
+  // A read-only notebook (`readonly`) keeps its cells as they are: no cell
+  // added, deleted, merged, split or changed of type, by key or by command.
+  const writable = (): boolean =>
+    !(tracker.currentWidget?.content.model?.readOnly ?? false);
 
   // Add commands.
   if (path) {
@@ -386,6 +390,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.deleteCells, {
       label: 'Delete Cells',
+      isEnabled: writable,
       execute: () => {
         return tracker.currentWidget
           ? NotebookActions.deleteCells(tracker.currentWidget.content)
@@ -396,6 +401,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.insertAbove, {
       label: 'Insert Above',
+      isEnabled: writable,
       execute: args => {
         const { cellType } = (args ?? {}) as any;
         const notebook = tracker.currentWidget?.content;
@@ -411,6 +417,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.insertBelow, {
       label: 'Insert Below',
+      isEnabled: writable,
       execute: args => {
         const { cellType } = (args ?? {}) as any;
         const notebook = tracker.currentWidget?.content;
@@ -506,6 +513,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.merge, {
       label: 'Merge Cells',
+      isEnabled: writable,
       execute: () =>
         tracker.currentWidget
           ? NotebookActions.mergeCells(tracker.currentWidget.content)
@@ -515,6 +523,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.split, {
       label: 'Split Cell',
+      isEnabled: writable,
       execute: () =>
         tracker.currentWidget
           ? NotebookActions.splitCell(tracker.currentWidget.content)
@@ -559,6 +568,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.changeCellTypeToCode, {
       label: 'Change Cell Type to Code',
+      isEnabled: writable,
       execute: args =>
         tracker.currentWidget
           ? NotebookActions.changeCellType(
@@ -571,6 +581,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.changeCellTypeToMarkdown, {
       label: 'Change Cell Type to Markdown',
+      isEnabled: writable,
       execute: args =>
         tracker.currentWidget
           ? NotebookActions.changeCellType(
@@ -583,6 +594,7 @@ export function addNotebookCommands(
   allCommands.add(
     commands.addCommand(NotebookCommandIds.changeCellTypeToRaw, {
       label: 'Change Cell Type to Raw',
+      isEnabled: writable,
       execute: args =>
         tracker.currentWidget
           ? NotebookActions.changeCellType(tracker.currentWidget.content, 'raw')

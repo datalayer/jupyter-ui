@@ -102,11 +102,12 @@ function useAddressBar(): void {
     return () => window.removeEventListener('popstate', apply);
   }, []);
   useEffect(() => {
-    if (open && !getNotebooksState().space) {
+    const { space, example } = getNotebooksState();
+    if (open && !space && !example) {
       wrote.current = true;
       replacePath(notebookAddress(open));
     } else if (wrote.current) {
-      // A notebook of a space is no file of this server: no address of its own.
+      // A notebook of a space, or an example, is no file of this server: no address of its own.
       replacePath('/');
     }
   }, [open]);

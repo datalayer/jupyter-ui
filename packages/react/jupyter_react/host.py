@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse
 from reactor import PluginManifest, PluginPlatform, create_reactor_host, find_ui, mount_reactor_ui
 
 from .__version__ import __version__
-from .api import build_notebooks_router
+from .api import build_examples_router, build_notebooks_router
 from .sandbox import JupyterConnection
 from .storage import NotebookStore
 
@@ -49,8 +49,8 @@ class NotebooksPlugin:
         return [{"path": "/notebooks", "method": "GET", "summary": "List the notebooks."}]
 
 
-#: What only this host's own page may reach: the kernels' token, and the notebooks.
-GUARDED = ("/config", "/notebooks")
+#: What only this host's own page may reach: the kernels' token, the notebooks and the examples.
+GUARDED = ("/config", "/notebooks", "/examples")
 
 
 def is_loopback(host: str) -> bool:
@@ -130,6 +130,7 @@ def create_app(
 
     ui = ui_directory() if with_ui else None
     app.include_router(build_notebooks_router(store, ui / "index.html" if ui else None))
+    app.include_router(build_examples_router(store))
     # Last: this adds a catch-all, and every route above must win.
     if ui is not None:
         mount_reactor_ui(app, ui)

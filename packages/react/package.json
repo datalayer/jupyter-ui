@@ -292,6 +292,7 @@
     "wildcard-match": "^5.1.2",
     "y-protocols": "^1.0.5",
     "y-websocket": "3.0.0",
+    "yaml": "^2.9.1",
     "yjs": "^13.6.24",
     "zod": "^4.1.13",
     "zod-to-json-schema": "^3.25.0",
