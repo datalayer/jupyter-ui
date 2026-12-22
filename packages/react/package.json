@@ -136,7 +136,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "npm run validate:tools && gulp resources-to-lib && tsc --build && node scripts/fix-esm-imports.js && node marimo/standins.mjs && node ../../scripts/fully-specify-lib.mjs lib && webpack",
+    "build": "npm run validate:tools && gulp resources-to-lib && tsc --build && node scripts/fix-esm-imports.js && node marimo/standins.mjs && node ../../scripts/fully-specify-lib.mjs lib && webpack && npm run build:app",
+    "build:app": "(test -d app/node_modules || npm install --prefix app --no-audit --no-fund) && npm run build --prefix app",
     "build:lib": "npm run validate:tools && gulp resources-to-lib && tsc --build && node scripts/fix-esm-imports.js && node marimo/standins.mjs && node ../../scripts/fully-specify-lib.mjs lib",
     "build:lib:marimo": "npm run build:lib && npm run build:marimo -- --lib && node ../../scripts/fully-specify-lib.mjs lib",
     "build:marimo": "node marimo/build.mjs",
