@@ -26,14 +26,14 @@ Jupyter UI is a set of [React.js](https://react.dev) components that allow a fro
 
 ## 📓 Your notebooks, with an agent beside them
 
-`jupyter-react serve` opens the notebooks of a directory in your browser: a list of them, each edited and run on a local kernel, and an AI agent that reads, writes and runs their cells with you.
+`jupyter-react server` opens the notebooks of a directory in your browser: a list of them, each edited and run on a local kernel, and an AI agent that reads, writes and runs their cells with you.
 
 ```bash
 pip install jupyter-react
-jupyter-react serve ./notebooks
+jupyter-react server ./notebooks
 ```
 
-![jupyter-react serve: the notebooks of a directory are listed, one is opened, its cells are run on a local kernel and show a table and a chart, a new cell is typed and run, and the notebook is saved](https://images.datalayer.io/products/jupyter/jupyter-react-serve.gif)
+![jupyter-react server: the notebooks of a directory are listed, one is opened, its cells are run on a local kernel and show a table and a chart, a new cell is typed and run, and the notebook is saved](https://images.datalayer.io/products/jupyter/jupyter-react-serve.gif)
 
 ## 📦 Packages
 

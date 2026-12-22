@@ -4,7 +4,7 @@
 
 """The notebooks API: list the served directory's notebooks, read, write and create one.
 
-Mounted under ``/notebooks`` by ``jupyter-react serve``. A notebook's address
+Mounted under ``/notebooks`` by ``jupyter-react server``. A notebook's address
 in the interface is the same as its JSON's (``/notebooks/<path>``): a browser
 navigating there gets the interface, which opens the notebook; a ``fetch``
 gets the JSON.

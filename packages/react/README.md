@@ -92,7 +92,7 @@ The Python package carries a command that opens the Jupyter notebooks of a direc
 ```bash
 pip install jupyter-react
 cd ~/analysis
-jupyter-react serve            # or: jupyter-react serve ~/analysis
+jupyter-react server            # or: jupyter-react server ~/analysis
 ```
 
 The browser opens on `http://127.0.0.1:8796`, where you get:
@@ -101,13 +101,13 @@ The browser opens on `http://127.0.0.1:8796`, where you get:
 - **your Datalayer spaces** in the sidebar (the [Datalayer Spaces plugin](https://datalayer.ai/agentspecs/ui/spaces) of `@datalayer/agent-runtimes`): once signed in, browse them as a tree or a list, or in a wide view, and open a notebook of a space. It runs on the kernel of your machine (below), and **Save** (labelled with the space's name) writes it back to the space;
 - **the notebook editor**: open a notebook, edit and run its cells, and press **Save** (or the toolbar's save) to write it back to its file. The address of an open notebook, `/notebooks/<path>`, can be bookmarked and shared on the same machine;
 - **a kernel in your browser** for the notebooks of the directory: each one runs on Pyodide (Python compiled to WebAssembly, by JupyterLite), started in the page when the notebook opens. Its code does not reach your machine, so it reads no file beside the notebook; the packages Pyodide ships (`numpy`, `pandas`, `matplotlib` and others) load when a cell imports them, from the network the first time;
-- **a kernel on your machine** for the notebooks of a space: `serve` starts a Jupyter server in the directory, on a free local port with a token made for the run, and stops it when you stop the command;
+- **a kernel on your machine** for the notebooks of a space: `server` starts a Jupyter server in the directory, on a free local port with a token made for the run (the terminal shows `Starting Jupyter in <directory>…` beside an animated runner until it answers, and the command stops with the reason when it does not within 60 seconds), and stops it when you stop the command;
 - **an AI agent** beside the notebook (the round button, bottom right): once you sign in to Datalayer, ask it to explain a notebook, add or change cells, run them, or create a new notebook. It works through the same notebook tools as the other Jupyter React hosts (read, insert, update, delete and run cells, execute code), on the notebook you have open, and saves the notebook once a change you asked for is done. Its model is reached through the Datalayer AI inference service;
 - **the theme chooser** in the header (color mode and theme), the **command palette** on `Ctrl+K`, which lists every notebook command, and the **plugins** list in the sidebar, where any part of the page can be switched off.
 
-The other commands: `jupyter-react ls` lists the notebooks `serve` would show, and `jupyter-react about` says the version. Installed beside the Datalayer CLI, the same commands are `datalayer notebooks serve`, `datalayer notebooks ls` and `datalayer notebooks about`.
+The other commands: `jupyter-react ls` lists the notebooks `server` would show, and `jupyter-react about` says the version. Installed beside the Datalayer CLI, the same commands are `datalayer notebooks server`, `datalayer notebooks ls` and `datalayer notebooks about`.
 
-Options of `serve`: `--port` (8796 by default), `--host` (`127.0.0.1`), `--no-open` (do not open a browser), `--no-ui` (only the API). The kernels' Jupyter server listens on `127.0.0.1` only, so open the page on the machine that runs the command. `DATALAYER_AI_INFERENCE_URL` points the agent at another inference service.
+Options of `server`: `--port` (8796 by default), `--host` (`127.0.0.1`), `--no-open` (do not open a browser), `--no-ui` (only the API). The kernels' Jupyter server listens on `127.0.0.1` only, so open the page on the machine that runs the command. `DATALAYER_AI_INFERENCE_URL` points the agent at another inference service.
 
 The interface is a [Reactor](https://github.com/datalayer/reactor) shell: the notebooks part is the `NotebooksPlugin` exported as `@datalayer/jupyter-react/plugin`, which any Reactor host can mount with `configurePlugin(NotebooksPlugin, { backendUrl, jupyter: { url, token } })`. The interface itself lives in [`app/`](./app); `npm run build` there writes it to `share/datalayer/reactor/apps/jupyter-react`, where the command and the wheel find it.
 

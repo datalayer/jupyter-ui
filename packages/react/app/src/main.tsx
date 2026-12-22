@@ -5,7 +5,7 @@
  */
 
 /**
- * The entry of `jupyter-react serve`'s interface: the host's configuration
+ * The entry of `jupyter-react server`'s interface: the host's configuration
  * first (where the kernels are, where the agent's model is), then the shell.
  */
 

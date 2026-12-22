@@ -5,7 +5,7 @@
  */
 
 /**
- * The front page of `jupyter-react serve`: what it is, over its artwork,
+ * The front page of `jupyter-react server`: what it is, over its artwork,
  * before the list of notebooks. Laid out as the Decks, Docs and Cells front
  * pages are: a hero card with the artwork washed out under the copy, then
  * bands set against one measure, each named by a monospace label.

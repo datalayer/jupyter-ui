@@ -143,7 +143,7 @@ describe('an example', () => {
     cells: 3,
   });
 
-  /** The API of `jupyter-react serve`: a copy of an example is created, then listed and read. */
+  /** The API of `jupyter-react server`: a copy of an example is created, then listed and read. */
   const serveApi = (created: string[]) =>
     jest.fn(async (input: unknown, init?: RequestInit) => {
       const url = String(input);

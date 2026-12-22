@@ -5,7 +5,7 @@
  */
 
 /**
- * The shell of `jupyter-react serve`: the reactor shell plugin, the notebooks
+ * The shell of `jupyter-react server`: the reactor shell plugin, the notebooks
  * plugin, the Notebooks agent, and the plugins every Reactor host is better
  * with (the plugins manager, the command palette, the theme and the
  * appearance menu), laid out as the Decks, Docs and Cells shells are.
@@ -178,7 +178,7 @@ function MainSlot({ config }: { config: NotebooksHostConfig }) {
         {config.jupyter ? null : (
           <Flash variant="warning" sx={{ mb: 3 }}>
             This page was not given a Jupyter server: notebooks open, but their
-            cells cannot run. Start it with <code>jupyter-react serve</code>.
+            cells cannot run. Start it with <code>jupyter-react server</code>.
           </Flash>
         )}
         <Eyebrow>Your notebooks</Eyebrow>

@@ -9,7 +9,7 @@
  * open, and where the kernels are.
  *
  * The list and the content come from the notebooks API (`jupyter-react
- * serve`'s `/notebooks`); the cells run on the Jupyter server the host names.
+ * server`'s `/notebooks`); the cells run on the Jupyter server the host names.
  * The open notebook is a jupyter-react `Notebook` whose id is
  * {@link notebookIdOf} its path, so the notebook tools reach it in the
  * notebook store by that id.
@@ -102,7 +102,7 @@ export const getNotebooksState = (): NotebooksState =>
 
 /** The id of the jupyter-react `Notebook` that shows a path. */
 export const notebookIdOf = (path: string): string =>
-  `jupyter-react-serve:${path}`;
+  `jupyter-react-server:${path}`;
 
 /** The address of a notebook in the interface, and of its JSON in the API. */
 export const notebookAddress = (path: string): string =>

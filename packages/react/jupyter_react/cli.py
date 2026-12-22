@@ -4,13 +4,13 @@
 
 """``jupyter-react``: the command, and ``datalayer notebooks``, the same group in the Datalayer CLI.
 
-    jupyter-react serve              # the notebooks of this directory, in the browser
-    jupyter-react serve ~/analysis   # ... of another directory
-    jupyter-react ls                 # the notebooks serve would list
+    jupyter-react server              # the notebooks of this directory, in the browser
+    jupyter-react server ~/analysis   # ... of another directory
+    jupyter-react ls                 # the notebooks `server` would list
 
 Installed beside the Datalayer CLI, this distribution advertises a plugin
 under the ``datalayer.cli`` entry-point group, and ``datalayer notebooks
-serve`` is the same command.
+server`` is the same command.
 """
 
 from __future__ import annotations
@@ -18,14 +18,18 @@ from __future__ import annotations
 import signal
 import sys
 import webbrowser
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Iterator, Optional
 
 import typer
 from reactor import PluginManifest
 
 from .__version__ import __version__
 from .storage import NotebookStore
+
+if TYPE_CHECKING:
+    from rich.console import Console
 
 app = typer.Typer(
     name="notebooks",
@@ -45,8 +49,37 @@ _DIRECTORY = typer.Argument(
 )
 
 
+#: The animated character beside the waiting line (one of rich's spinners).
+WAITING_SPINNER = "runner"
+
+
+def starting_jupyter_message(folder: Path) -> str:
+    """The line shown while Jupyter starts, naming the folder its kernels run in."""
+    return f"Starting Jupyter in {folder}…"
+
+
+@contextmanager
+def waiting_for_jupyter(folder: Path, console: Optional["Console"] = None) -> Iterator[None]:
+    """Show that Jupyter is starting until the block ends.
+
+    On a terminal, an animated character runs beside the line, which is
+    cleared once Jupyter answers (or fails); elsewhere (a pipe, a log, CI)
+    the line is printed once, plain.
+    """
+    from rich.console import Console
+
+    console = console or Console(stderr=True)
+    message = starting_jupyter_message(folder)
+    if not console.is_terminal:
+        console.print(message, highlight=False, markup=False, soft_wrap=True)
+        yield
+        return
+    with console.status(message, spinner=WAITING_SPINNER):
+        yield
+
+
 @app.command()
-def serve(
+def server(
     directory: Optional[Path] = _DIRECTORY,
     port: int = typer.Option(DEFAULT_PORT, help="Port to listen on."),
     host: str = typer.Option("127.0.0.1", help="Interface to bind."),
@@ -82,17 +115,17 @@ def serve(
     # uvicorn hands a SIGTERM back to the process once it has shut down; as an
     # exit rather than the default kill, so the `finally` below stops the kernels.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    typer.secho("Starting a Jupyter server for the kernels ...", err=True)
     kernels = LocalJupyterServer(root)
     try:
-        connection = kernels.start()
+        with waiting_for_jupyter(kernels.root_dir):
+            connection = kernels.start()
     except RuntimeError as error:
         typer.secho(str(error), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from error
     try:
         application = create_app(with_ui=ui, notebooks_dir=root, jupyter=connection)
         url = f"http://{host}:{port}/"
-        typer.secho(f"Jupyter React on {url} — the notebooks of {root}", fg=typer.colors.GREEN, err=True)
+        typer.secho(f"Jupyter React on {url}: the notebooks of {root}", fg=typer.colors.GREEN, err=True)
         if open_browser and ui:
             try:
                 webbrowser.open(url)
@@ -105,7 +138,7 @@ def serve(
 
 @app.command("ls")
 def list_notebooks(directory: Optional[Path] = _DIRECTORY) -> None:
-    """The notebooks `serve` would list, one path per line."""
+    """The notebooks `server` would list, one path per line."""
     for summary in NotebookStore(directory).list():
         typer.echo(summary.path)
 
@@ -115,7 +148,7 @@ def about() -> None:
     """What Jupyter React is, and its version."""
     typer.echo(f"Jupyter React {__version__}")
     typer.echo("Jupyter notebooks in the browser: open, edit and run them, with an AI agent beside them.")
-    typer.echo("Start with: jupyter-react serve   (or: datalayer notebooks serve)")
+    typer.echo("Start with: jupyter-react server   (or: datalayer notebooks server)")
     typer.echo("https://github.com/datalayer/jupyter-ui")
 
 
@@ -124,7 +157,7 @@ def about() -> None:
 manifest = PluginManifest(
     name="notebooks",
     version=__version__,
-    description="The `notebooks` command group: serve, ls, about.",
+    description="The `notebooks` command group: server, ls, about.",
     author="Datalayer",
     tags=["cli", "notebooks", "jupyter"],
 )

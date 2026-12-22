@@ -58,7 +58,7 @@ node_modules/
 
 **/jupyter_react/static/*.js
 **/jupyter_react/static/*.css
-# The interface of `jupyter-react serve`, built by packages/react/app.
+# The interface of `jupyter-react server`, built by packages/react/app.
 packages/react/share/datalayer/reactor/apps/
 
 # Integration tests

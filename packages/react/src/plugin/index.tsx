@@ -8,7 +8,7 @@
  * `@datalayer/jupyter-react/plugin` — the notebooks of a directory, as a
  * Reactor plugin.
  *
- * It lists the notebooks the notebooks API serves (`jupyter-react serve`'s
+ * It lists the notebooks the notebooks API serves (`jupyter-react server`'s
  * `/notebooks`), opens one in jupyter-react's `Notebook` on a kernel of the
  * Jupyter server the host names, and saves it back. Its commands — find,
  * open, create, save, and the notebook tools of `@datalayer/jupyter-react/tools`

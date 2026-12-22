@@ -2,7 +2,7 @@
 #
 # MIT License
 
-"""`jupyter-react serve`: the notebooks API, the host's config, the kernels' server, the CLI plugin."""
+"""`jupyter-react server`: the notebooks API, the host's config, the kernels' server, the CLI plugin."""
 
 import json
 import urllib.error
@@ -147,12 +147,12 @@ def test_the_token_and_the_notebooks_answer_this_hosts_own_page_only(served, hea
     assert client.get("/notebooks", headers=headers).status_code == status
 
 
-def test_serve_refuses_an_interface_other_machines_reach(served):
+def test_server_refuses_an_interface_other_machines_reach(served):
     from typer.testing import CliRunner
 
     from jupyter_react.cli import app as cli
 
-    result = CliRunner().invoke(cli, ["serve", str(served), "--host", "0.0.0.0", "--no-ui", "--no-open"])
+    result = CliRunner().invoke(cli, ["server", str(served), "--host", "0.0.0.0", "--no-ui", "--no-open"])
     assert result.exit_code == 1
 
 
@@ -218,3 +218,63 @@ def test_examples_opened_at_once_each_get_a_copy_of_their_own(served):
     assert len(set(copies)) == 8
     assert sorted(path.name for path in served.glob("rich-outputs*.ipynb")) == sorted(copies)
     assert not list(served.glob(".*.tmp"))
+
+
+def test_waiting_for_jupyter_prints_one_plain_line_off_a_terminal(tmp_path):
+    import io
+
+    from rich.console import Console
+
+    from jupyter_react.cli import waiting_for_jupyter
+
+    out = io.StringIO()
+    ran = []
+    with waiting_for_jupyter(tmp_path, console=Console(file=out, force_terminal=False)):
+        ran.append(True)
+    assert ran == [True]
+    assert out.getvalue() == f"Starting Jupyter in {tmp_path}…\n"
+
+
+def test_waiting_for_jupyter_animates_on_a_terminal_and_clears_once_ready(tmp_path):
+    import io
+
+    from rich.console import Console
+
+    from jupyter_react.cli import waiting_for_jupyter
+
+    out = io.StringIO()
+    console = Console(file=out, force_terminal=True, width=200)
+    with waiting_for_jupyter(tmp_path, console=console):
+        assert console._live_stack, "the spinner runs while Jupyter starts"
+    assert not console._live_stack
+    assert f"Starting Jupyter in {tmp_path}…" in out.getvalue()
+
+
+def test_server_says_jupyter_is_starting_then_where_it_serves(served, monkeypatch):
+    from typer.testing import CliRunner
+
+    import reactor.host
+
+    from jupyter_react.cli import app as cli
+
+    monkeypatch.setattr(LocalJupyterServer, "start", lambda self: JupyterConnection(url="http://127.0.0.1:1", token="t"))
+    monkeypatch.setattr(LocalJupyterServer, "stop", lambda self: None)
+    monkeypatch.setattr(reactor.host, "run_reactor_host", lambda *args, **kwargs: None)
+    result = CliRunner().invoke(cli, ["server", str(served), "--no-ui", "--no-open"])
+    assert result.exit_code == 0, result.output
+    starting = result.output.index(f"Starting Jupyter in {served.resolve()}…")
+    assert result.output.index("Jupyter React on http://127.0.0.1:8796/") > starting
+
+
+def test_server_stops_with_the_reason_when_jupyter_does_not_come_up(served, monkeypatch):
+    from typer.testing import CliRunner
+
+    from jupyter_react.cli import app as cli
+
+    def late(self):
+        raise RuntimeError("The Jupyter server for the kernels did not answer within 60s.")
+
+    monkeypatch.setattr(LocalJupyterServer, "start", late)
+    result = CliRunner().invoke(cli, ["server", str(served), "--no-ui", "--no-open"])
+    assert result.exit_code == 1
+    assert "did not answer within 60s" in result.output

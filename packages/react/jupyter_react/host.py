@@ -2,7 +2,7 @@
 #
 # MIT License
 
-"""The host of ``jupyter-react serve``: the notebooks API and the interface, one origin.
+"""The host of ``jupyter-react server``: the notebooks API and the interface, one origin.
 
 A Reactor host, as Datalayer Decks', Docs' and Cells' are: one platform with
 the notebooks plugin, the API under ``/notebooks``, ``/config`` for the

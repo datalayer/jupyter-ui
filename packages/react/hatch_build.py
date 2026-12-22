@@ -19,7 +19,7 @@ APP_INDEX = os.path.join(
 
 
 def build_serve_app():
-    """Build the interface of `jupyter-react serve` into share/, when it is missing.
+    """Build the interface of `jupyter-react server` into share/, when it is missing.
 
     The app is a package of its own, never a workspace member. In the
     Datalayer workspace its dependencies are hoisted to the workspace's

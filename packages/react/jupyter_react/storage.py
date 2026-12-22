@@ -2,7 +2,7 @@
 #
 # MIT License
 
-"""The notebooks of one directory: the ``.ipynb`` files ``jupyter-react serve`` was started in.
+"""The notebooks of one directory: the ``.ipynb`` files ``jupyter-react server`` was started in.
 
 A notebook's id is its path relative to that directory, with ``/`` between
 the folders (``analysis/sales.ipynb``). Nothing is copied or indexed: the

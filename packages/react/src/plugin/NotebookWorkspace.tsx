@@ -363,7 +363,7 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
       ) : (
         <Flash variant="warning">
           This page was not given a Jupyter server, so the notebook has no
-          kernel to run on. Start it with <code>jupyter-react serve</code>,
+          kernel to run on. Start it with <code>jupyter-react server</code>,
           which starts one.
         </Flash>
       )}
