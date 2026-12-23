@@ -27,6 +27,8 @@ dependencies = [
     "datalayer_core",
     # `jupyter-react server`: a Reactor host (FastAPI, uvicorn) and its command.
     "datalayer_reactor>=1.5.1",
+    # The agent's MCP server: the file tools of the served folder.
+    "reactor_mcp_server>=1.5.10",
     "fastapi>=0.115.0",
     # The kernels `server` starts, and the default one they run.
     "ipykernel>=6",

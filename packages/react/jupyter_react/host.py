@@ -25,6 +25,7 @@ from reactor import PluginManifest, PluginPlatform, create_reactor_host, find_ui
 
 from .__version__ import __version__
 from .api import build_examples_router, build_notebooks_router
+from .mcp import include_mcp_server
 from .sandbox import JupyterConnection
 from .storage import NotebookStore
 
@@ -93,6 +94,7 @@ def create_app(
     notebooks_dir: str | os.PathLike[str] | None = None,
     jupyter: JupyterConnection | None = None,
     ai_inference_url: str | None = None,
+    files_root: str | os.PathLike[str] | None = None,
 ) -> FastAPI:
     """One platform with the notebooks plugin, the API under ``/notebooks``, the UI at ``/``.
 
@@ -101,6 +103,9 @@ def create_app(
     ``ai_inference_url`` is where the interface's agent reaches its model
     (``$DATALAYER_AI_INFERENCE_URL`` when unset; Datalayer's own beyond that).
     Both are answered at ``GET /config``, which the interface reads first.
+    ``files_root`` is the folder the agent's MCP server works in
+    (:mod:`jupyter_react.mcp`, at ``/mcp``): ``server`` gives the folder it
+    serves. Without it, no MCP server.
     """
     # A product host: an extension group of its own, so the other Reactor
     # extensions installed in the environment do not start here.
@@ -121,6 +126,8 @@ def create_app(
         "directory": str(store.directory),
         "jupyter": jupyter.to_config() if jupyter else None,
         "ai_inference_url": ai_inference_url or os.environ.get("DATALAYER_AI_INFERENCE_URL") or None,
+        # The agent's MCP server, at `/mcp`: the file tools of `files_root`.
+        "mcp_server": include_mcp_server(app, Path(files_root)) if files_root is not None else None,
     }
 
     @app.get("/config", tags=["notebooks"])

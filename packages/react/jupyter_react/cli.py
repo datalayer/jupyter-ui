@@ -86,8 +86,12 @@ def server(
     ui: bool = typer.Option(True, "--ui/--no-ui", help="Serve the built interface at /."),
     open_browser: bool = typer.Option(True, "--open/--no-open", help="Open the interface in a browser."),
 ) -> None:
-    """Serve the notebooks of a directory: the list, the editor, the kernels and the agent, from one origin."""
+    """Serve the notebooks of a directory: the list, the editor, the kernels and the agent, from one origin.
+
+    The agent gets an MCP server at /mcp whose tools list, read and write the files of that directory.
+    """
     from reactor.host import run_reactor_host
+    from reactor_mcp_server import local_mcp_line
 
     from .host import create_app, ui_directory
     from .sandbox import LocalJupyterServer
@@ -123,9 +127,11 @@ def server(
         typer.secho(str(error), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from error
     try:
-        application = create_app(with_ui=ui, notebooks_dir=root, jupyter=connection)
+        # The agent's MCP server works in the served folder: loopback only, as the kernels.
+        application = create_app(with_ui=ui, notebooks_dir=root, jupyter=connection, files_root=root)
         url = f"http://{host}:{port}/"
         typer.secho(f"Jupyter React on {url}: the notebooks of {root}", fg=typer.colors.GREEN, err=True)
+        typer.secho(local_mcp_line(application.state.mcp_host, url), fg=typer.colors.GREEN, err=True)
         if open_browser and ui:
             try:
                 webbrowser.open(url)

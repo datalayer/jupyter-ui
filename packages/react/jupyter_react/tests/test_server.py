@@ -96,6 +96,7 @@ def test_config_says_where_the_kernels_are(served):
         "directory": str(served.resolve()),
         "jupyter": {"url": "http://127.0.0.1:1", "token": "t"},
         "ai_inference_url": "https://inference.example",
+        "mcp_server": None,
     }
 
 
@@ -279,6 +280,10 @@ def test_server_says_jupyter_is_starting_then_where_it_serves(served, monkeypatc
     assert result.exit_code == 0, result.output
     starting = result.output.index(f"Starting Jupyter in {served.resolve()}…")
     assert result.output.index("Jupyter React on http://127.0.0.1:8796/") > starting
+    # Then the agent's MCP server, with the file tools of the served directory.
+    assert result.output.index(
+        "The agent's MCP server: http://127.0.0.1:8796/mcp (tools: list_files, read_file, write_file)"
+    ) > starting
 
 
 def test_server_stops_with_the_reason_when_jupyter_does_not_come_up(served, monkeypatch):

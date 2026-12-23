@@ -31,7 +31,10 @@ import { ShellPlugin } from '@datalayer/reactor-shell';
 import { PluginsManagerPlugin } from '@datalayer/reactor-manager';
 import { CommandsPlugin } from '@datalayer/reactor-commands';
 import { SpacesPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/spaces';
-import { PageAgentPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/page-agent/index.js';
+import {
+  PageAgentPlugin,
+  type PageAgentMcpServer,
+} from '@datalayer/agent-runtimes/lib/agents/plugins/page-agent/index.js';
 import {
   NotebooksPlugin,
   closeNotebook,
@@ -51,6 +54,8 @@ export type NotebooksHostConfig = {
   jupyter?: JupyterServerConnection;
   /** The inference service the agent reaches its model at. */
   aiInferenceUrl?: string;
+  /** The MCP server `jupyter-react server` serves the agent at `/mcp`: the file tools of the served directory. */
+  mcpServer?: PageAgentMcpServer;
 };
 
 const NOTEBOOKS_ROUTE = '/notebooks/';
@@ -133,6 +138,7 @@ function createReactor(config: NotebooksHostConfig) {
         config.aiInferenceUrl ||
         __JUPYTER_REACT_AI_INFERENCE_URL__ ||
         undefined,
+      mcpServer: config.mcpServer,
     }),
     // The reader's Datalayer spaces, under the notebooks: a tree or a list
     // of what each holds, and a notebook of a space opened here — saved back

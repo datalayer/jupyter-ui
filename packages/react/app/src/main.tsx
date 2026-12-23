@@ -15,6 +15,7 @@ import * as Reactor from '@datalayer/reactor';
 import { setReactorSharedModules } from '@datalayer/reactor';
 import * as ReactorReact from '@datalayer/reactor/react';
 import { ThemedProvider, useThemeStore } from '@datalayer/primer-addons';
+import { readPageAgentMcpServer } from '@datalayer/agent-runtimes/lib/agents/plugins/page-agent/index.js';
 import App, { type NotebooksHostConfig } from './App';
 import { BACKEND_URL } from './backend';
 import './styles.css';
@@ -28,6 +29,11 @@ setReactorSharedModules({
 
 /** What the host was started with. A page served by anything else gets none, and says so. */
 async function hostConfig(): Promise<NotebooksHostConfig> {
+  let body: {
+    jupyter?: { url?: unknown; token?: unknown } | null;
+    ai_inference_url?: unknown;
+    mcp_server?: unknown;
+  };
   try {
     const response = await fetch(`${BACKEND_URL}/config`, {
       headers: { Accept: 'application/json' },
@@ -36,24 +42,25 @@ async function hostConfig(): Promise<NotebooksHostConfig> {
     if (!response.ok) {
       return {};
     }
-    const body = (await response.json()) as {
-      jupyter?: { url?: unknown; token?: unknown } | null;
-      ai_inference_url?: unknown;
-    };
-    const { url, token } = body.jupyter ?? {};
-    return {
-      jupyter:
-        typeof url === 'string' && typeof token === 'string'
-          ? { url, token }
-          : undefined,
-      aiInferenceUrl:
-        typeof body.ai_inference_url === 'string'
-          ? body.ai_inference_url
-          : undefined,
-    };
+    body = (await response.json()) as typeof body;
   } catch {
     return {};
   }
+  const { url, token } = body.jupyter ?? {};
+  return {
+    jupyter:
+      typeof url === 'string' && typeof token === 'string'
+        ? { url, token }
+        : undefined,
+    aiInferenceUrl:
+      typeof body.ai_inference_url === 'string'
+        ? body.ai_inference_url
+        : undefined,
+    // The agent's MCP server, which `jupyter-react server` serves at /mcp:
+    // the file tools of the served directory. A description this page
+    // cannot read fails here, said, rather than leaving the agent without it.
+    mcpServer: readPageAgentMcpServer(body.mcp_server),
+  };
 }
 
 /** Metal, dark, until the reader picks another theme: applied once, then the choice is theirs (as Decks, Docs and Cells). */
