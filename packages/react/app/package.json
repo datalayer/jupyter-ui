@@ -12,7 +12,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@datalayer/agent-runtimes": "^1.13.87",
+    "@datalayer/agent-runtimes": "^1.13.89",
     "@datalayer/core": "^1.3.4",
     "@datalayer/design": "^1.0.19",
     "@datalayer/jupyter-react": "file:..",
