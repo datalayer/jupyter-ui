@@ -4,11 +4,19 @@
  * MIT License
  */
 
-export const DEFAULT_JUPYTER_SERVER_URL =
-  'https://core1.datalayer.run/api/jupyter-server';
+/*
+ * No Jupyter server is named here. Code runs on Pyodide (`lite`), on a Jupyter
+ * server the page or the caller names, or on a Datalayer cloud runtime. With
+ * none of those, no network service manager is built.
+ */
 
-export const DEFAULT_JUPYTER_SERVER_TOKEN =
-  '60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6';
+/**
+ * The Jupyter server that was hosted on core1. It is disabled: nothing
+ * connects to it. The URL is kept only to show that entry, disabled, where a
+ * page lists the places code can run.
+ */
+export const DISABLED_CORE1_JUPYTER_SERVER_URL =
+  'https://core1.datalayer.run/api/jupyter-server';
 
 /**
  * The URL prefix for the kernel api.

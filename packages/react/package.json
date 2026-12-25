@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-react",
-  "version": "2.0.30",
+  "version": "2.0.31",
   "description": "Jupyter React - React.js components 100% compatible with Jupyter.",
   "license": "MIT",
   "main": "lib/index.js",
@@ -164,8 +164,8 @@
     "prettier:check": "npm run prettier:base --check",
     "preview:vite": "vite preview",
     "start": "run-p -c 'start:*'",
-    "start:vite": "node ../../scripts/check-oss-server.js && vite dev",
-    "start:webpack": "node ../../scripts/check-oss-server.js && webpack serve",
+    "start:vite": "vite dev",
+    "start:webpack": "webpack serve",
     "start-noconfig": "cross-env NO_CONFIG=true webpack serve",
     "start-noconfig:vite": "cross-env NO_CONFIG=true vite",
     "start-local": "run-p -c 'start-local:*'",

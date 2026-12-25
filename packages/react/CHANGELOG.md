@@ -4,6 +4,15 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
+## 2.0.31
+
+### Changed
+
+- No Jupyter server is used by default. Code runs on Pyodide (`lite`), on a Jupyter server named by `jupyterServerUrl` (prop or the page's `jupyter-config-data`), or on a `serviceManager` you pass in (a Datalayer cloud runtime). With none of those, no connection is made: the service manager is the one that asks no server, and components that need a kernel show that they have none. Asking for a kernel (`startDefaultKernel`, `useRunningKernelId`, `useRunningKernelIndex`) with nothing to run it logs an error.
+- The Jupyter server on core1 is disabled. `DEFAULT_JUPYTER_SERVER_URL` and `DEFAULT_JUPYTER_SERVER_TOKEN` are removed; `DISABLED_CORE1_JUPYTER_SERVER_URL` names that server only to list it as disabled. The example picker lists where code runs (Pyodide, local Jupyter server) and shows the core1 server as a disabled entry.
+- A named server is given no token unless you give one (`jupyterServerToken` or the page's `token`).
+- The examples, stories and documentation use Pyodide or the local Jupyter server (`http://localhost:8686/api/jupyter-server`, `npm run jupyter:server`). `npm start` no longer checks a hosted server.
+
 ## 0.9.7
 
 ### Changed

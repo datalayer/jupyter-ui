@@ -64,7 +64,10 @@ export const Default: Story = {
 };
 
 const LiveIndicator = () => {
-  const { defaultKernel } = useJupyter({ startDefaultKernel: true });
+  const { defaultKernel } = useJupyter({
+    startDefaultKernel: true,
+    lite: true,
+  });
   return (
     <KernelIndicator
       kernel={defaultKernel?.connection}

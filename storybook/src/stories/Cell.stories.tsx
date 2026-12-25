@@ -40,6 +40,7 @@ const CellWithKernel = (props: CellWithKernelProps) => {
   const { id = 'cell-story-id', source = '', autoStart = false } = props;
   const { defaultKernel } = useJupyter({
     startDefaultKernel: true,
+    lite: true,
   });
   return (
     <>
