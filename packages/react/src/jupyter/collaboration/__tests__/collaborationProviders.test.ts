@@ -20,7 +20,7 @@ import {
   jest,
 } from '@jest/globals';
 import { YNotebook } from '@jupyter/ydoc';
-import { LoroNotebook } from '@datalayer/loro-sync/jupyter';
+import { LoroNotebook } from '@datalayer/nbmodel/jupyter';
 import {
   CollaborationStatus,
   createCollaborationProvider,

@@ -7,12 +7,11 @@
 import type { ISharedNotebook } from '@jupyter/ydoc';
 import {
   jupyterServerRoom,
-  LoroNotebook,
   LoroNotebookProvider,
-  toPresenceUser,
   type LoroNotebookProviderOptions,
   type NotebookRoomAddress,
 } from '@datalayer/loro-sync/jupyter';
+import { LoroNotebook, toPresenceUser } from '@datalayer/nbmodel/jupyter';
 import { ServerConnection, type ServiceManager } from '@jupyterlab/services';
 import { Signal } from '@lumino/signaling';
 import {

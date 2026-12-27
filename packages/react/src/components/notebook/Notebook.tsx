@@ -19,7 +19,7 @@ import type { IRenderMime } from '@jupyterlab/rendermime-interfaces';
 import type { ServiceManager } from '@jupyterlab/services';
 import type { CommandRegistry } from '@lumino/commands';
 import { Box } from '@datalayer/primer-addons';
-import { LoroNotebook } from '@datalayer/loro-sync/jupyter';
+import { LoroNotebook } from '@datalayer/nbmodel/jupyter';
 import { ICollaborationProvider, Kernel } from '../../jupyter';
 import type { OnSessionConnection } from '../../state';
 import { useKernelId, useNotebookModel, NotebookBase } from './NotebookBase';

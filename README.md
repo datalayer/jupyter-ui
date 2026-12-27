@@ -110,7 +110,7 @@ provider. Two backends are supported, Loro (the default) and Yjs:
 | ---------------- | ------------------------------------------------------------------------------ | -------------------------------- |
 | Provider         | `LoroCollaborationProvider`                                                    | `JupyterCollaborationProvider`   |
 | Server           | `jupyter-server-nbmodel` (Loro is its default backend), or the Datalayer cloud | `jupyter-collaboration`          |
-| Shared model     | `LoroNotebook` of `@datalayer/loro-sync/jupyter`                               | `YNotebook` of `@jupyter/ydoc`   |
+| Shared model     | `LoroNotebook` of `@datalayer/nbmodel/jupyter`                                 | `YNotebook` of `@jupyter/ydoc`   |
 | View-only access | The notebook is read-only                                                      | Decided by the host (`readonly`) |
 
 ```tsx

@@ -17,7 +17,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { ICodeCellModel } from '@jupyterlab/cells';
 import { NotebookModel } from '@jupyterlab/notebook/lib/model';
-import { LoroNotebook, type LoroCodeCell } from '@datalayer/loro-sync/jupyter';
+import { LoroNotebook, type LoroCodeCell } from '@datalayer/nbmodel/jupyter';
 
 /** Two notebooks on one document, each sending the other what it writes. */
 const pair = () => {

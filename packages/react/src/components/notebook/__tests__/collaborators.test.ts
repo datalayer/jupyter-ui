@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { LoroAwareness } from '@datalayer/loro-sync/jupyter';
+import { LoroAwareness } from '@datalayer/nbmodel/jupyter';
 import {
   collaboratorsOf,
   sameCollaborators,

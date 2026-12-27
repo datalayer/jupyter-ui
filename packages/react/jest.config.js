@@ -68,15 +68,24 @@ const reactorLib = (() => {
 })();
 
 /*
- * In a checkout that has loro-sync beside this repository and not built, its
- * subpaths are read from their sources.
+ * In a checkout that has loro-sync or nbmodel beside this repository and not
+ * built, their entries are read from their sources.
  */
 const loroSync = path.resolve(__dirname, '../../../../loro/sync');
 const loroSyncSources =
   fs.existsSync(path.join(loroSync, 'src/jupyter/index.ts')) &&
   !fs.existsSync(path.join(loroSync, 'lib/jupyter/index.js'))
     ? {
-        '^@datalayer/loro-sync/(jupyter|notebook)$': `${loroSync}/src/$1/index.ts`,
+        '^@datalayer/loro-sync/jupyter$': `${loroSync}/src/jupyter/index.ts`,
+      }
+    : {};
+const nbmodel = path.resolve(__dirname, '../../../nbmodel');
+const nbmodelSources =
+  fs.existsSync(path.join(nbmodel, 'src/index.ts')) &&
+  !fs.existsSync(path.join(nbmodel, 'lib/index.js'))
+    ? {
+        '^@datalayer/nbmodel$': `${nbmodel}/src/index.ts`,
+        '^@datalayer/nbmodel/jupyter$': `${nbmodel}/src/jupyter/index.ts`,
       }
     : {};
 
@@ -115,6 +124,7 @@ module.exports = {
   // Stylesheets and binary assets are not what any of these tests are about.
   moduleNameMapper: {
     ...loroSyncSources,
+    ...nbmodelSources,
     // The browser build of loro-crdt, which jsdom resolves, is an ES module
     // that loads its wasm: the Node build is the same library.
     '^loro-crdt$': require.resolve('loro-crdt/nodejs/index.js'),

@@ -12,10 +12,7 @@
  */
 
 import { LoroDoc } from 'loro-crdt';
-import {
-  NotebookModel,
-  type NotebookJSON,
-} from '@datalayer/loro-sync/notebook';
+import { NotebookModel, type NotebookJSON } from '@datalayer/nbmodel';
 
 const SYNC_REQUEST = 0x01;
 const SYNC_SNAPSHOT = 0x02;

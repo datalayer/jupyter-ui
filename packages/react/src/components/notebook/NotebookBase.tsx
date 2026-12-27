@@ -65,7 +65,7 @@ import {
   isLoroCell,
   loroBinding,
   loroCursors,
-} from '@datalayer/loro-sync/jupyter';
+} from '@datalayer/nbmodel/jupyter';
 import { find } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { JSONExt } from '@lumino/coreutils';
