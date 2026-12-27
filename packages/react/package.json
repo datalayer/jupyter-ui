@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-react",
-  "version": "2.0.32",
+  "version": "2.0.33",
   "description": "Jupyter React - React.js components 100% compatible with Jupyter.",
   "license": "MIT",
   "main": "lib/index.js",
@@ -190,7 +190,7 @@
     "@codemirror/view": "^6.7.0",
     "@datalayer/loro-sync": "^2.0.0",
     "@datalayer/nbmodel": "^2.0.0",
-    "@datalayer/primer-addons": "^1.0.65",
+    "@datalayer/primer-addons": "^1.0.68",
     "@jupyter-widgets/base": "^6.0.0",
     "@jupyter-widgets/controls": "^5.0.0",
     "@jupyter-widgets/html-manager": "^1.0.0",
