@@ -12,6 +12,8 @@ export * from './NotebookState';
 export * from './NotebookExtensions';
 export * from './NotebookSkeleton';
 export * from './firstPaint';
+export * from './readOnly';
+export * from './collaborators';
 export * from './cell';
 export * from './content';
 export * from './marked';

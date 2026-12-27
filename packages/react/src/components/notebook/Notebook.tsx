@@ -19,6 +19,7 @@ import type { IRenderMime } from '@jupyterlab/rendermime-interfaces';
 import type { ServiceManager } from '@jupyterlab/services';
 import type { CommandRegistry } from '@lumino/commands';
 import { Box } from '@datalayer/primer-addons';
+import { LoroNotebook } from '@datalayer/loro-sync/jupyter';
 import { ICollaborationProvider, Kernel } from '../../jupyter';
 import type { OnSessionConnection } from '../../state';
 import { useKernelId, useNotebookModel, NotebookBase } from './NotebookBase';
@@ -256,6 +257,10 @@ export function Notebook(
     // on the cursors is then left to whoever owns the collaboration session.
     const users = serviceManager.user;
     if (!users) {
+      return;
+    }
+    // A Loro room is joined as a user: its provider names it and follows it.
+    if (model?.sharedModel instanceof LoroNotebook) {
       return;
     }
     // Set user identity if collaborating using Jupyter collaboration

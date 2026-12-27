@@ -67,6 +67,19 @@ const reactorLib = (() => {
   }
 })();
 
+/*
+ * In a checkout that has loro-sync beside this repository and not built, its
+ * subpaths are read from their sources.
+ */
+const loroSync = path.resolve(__dirname, '../../../../loro/sync');
+const loroSyncSources =
+  fs.existsSync(path.join(loroSync, 'src/jupyter/index.ts')) &&
+  !fs.existsSync(path.join(loroSync, 'lib/jupyter/index.js'))
+    ? {
+        '^@datalayer/loro-sync/(jupyter|notebook)$': `${loroSync}/src/$1/index.ts`,
+      }
+    : {};
+
 module.exports = {
   testEnvironment: 'node',
   testMatch: ['<rootDir>/src/**/__tests__/**/*.test.ts?(x)'],
@@ -101,6 +114,10 @@ module.exports = {
   setupFiles: ['<rootDir>/jest.setup.js'],
   // Stylesheets and binary assets are not what any of these tests are about.
   moduleNameMapper: {
+    ...loroSyncSources,
+    // The browser build of loro-crdt, which jsdom resolves, is an ES module
+    // that loads its wasm: the Node build is the same library.
+    '^loro-crdt$': require.resolve('loro-crdt/nodejs/index.js'),
     '^@datalayer/reactor/tools$': path.join(reactorLib, 'tools', 'index.js'),
     '^@datalayer/reactor$': path.join(reactorLib, 'index.js'),
     '\\.(css|less|sass|scss)$': 'identity-obj-proxy',

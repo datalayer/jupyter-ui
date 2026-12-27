@@ -4,7 +4,7 @@
  * MIT License
  */
 
-import { YNotebook } from '@jupyter/ydoc';
+import { YNotebook, type ISharedNotebook } from '@jupyter/ydoc';
 import { WebsocketProvider } from 'y-websocket';
 import { IDisposable } from '@lumino/disposable';
 import { ISignal, Signal } from '@lumino/signaling';
@@ -35,6 +35,11 @@ export interface ICollaborationProviderEvents {
    * Signal emitted when synchronization state changes
    */
   syncStateChanged: ISignal<ICollaborationProvider, boolean>;
+  /**
+   * Signal emitted when the access to the document changes: `true` when it
+   * may only be viewed
+   */
+  readOnlyChanged: ISignal<ICollaborationProvider, boolean>;
 }
 
 /**
@@ -43,6 +48,10 @@ export interface ICollaborationProviderEvents {
  * This interface defines the contract that all collaboration providers must implement.
  * It provides a uniform way to connect to different collaboration backends while
  * maintaining the same API for the notebook components.
+ *
+ * A provider owns the kind of shared document its backend syncs: the
+ * notebook asks it for the shared model (`createSharedModel`) and hands it
+ * back to `connect`. Loro and Yjs differ there and nowhere else.
  */
 export interface ICollaborationProvider extends IDisposable {
   /**
@@ -61,20 +70,34 @@ export interface ICollaborationProvider extends IDisposable {
   readonly isConnected: boolean;
 
   /**
+   * Whether the backend lets this connection view the document only
+   *
+   * The notebook is made read-only while it is `true`.
+   */
+  readonly readOnly: boolean;
+
+  /**
    * Provider events
    */
   readonly events: ICollaborationProviderEvents;
 
   /**
+   * Create the shared notebook model this provider syncs
+   *
+   * @returns An empty shared model, to give to `connect`
+   */
+  createSharedModel(): ISharedNotebook;
+
+  /**
    * Connect to the collaboration service
    *
-   * @param sharedModel - The shared notebook model
+   * @param sharedModel - The shared notebook model, from `createSharedModel`
    * @param documentId - Document identifier
    * @param options - Additional connection options
    * @returns Promise that resolves when connected
    */
   connect(
-    sharedModel: YNotebook,
+    sharedModel: ISharedNotebook,
     documentId: string,
     options?: Record<string, any>
   ): Promise<void>;
@@ -85,38 +108,18 @@ export interface ICollaborationProvider extends IDisposable {
   disconnect(): void;
 
   /**
-   * Get the underlying WebSocket provider
-   *
-   * @returns The WebSocket provider or null if not connected
-   */
-  getProvider(): WebsocketProvider | null;
-
-  /**
    * Get the shared model
    *
    * @returns The shared model or null if not connected
    */
-  getSharedModel(): YNotebook | null;
-
-  /**
-   * Handle connection close event
-   *
-   * @param event - Close event
-   */
-  handleConnectionClose(event: CloseEvent): void;
-
-  /**
-   * Handle synchronization event
-   *
-   * @param isSynced - Whether the document is synchronized
-   */
-  handleSync(isSynced: boolean): void;
+  getSharedModel(): ISharedNotebook | null;
 }
 
 /**
- * Abstract base class for collaboration providers
+ * Abstract base class for the collaboration providers that sync a Yjs
+ * notebook over a `y-websocket` connection
  *
- * This class provides common functionality for all collaboration providers.
+ * It holds the status, the signals and the websocket provider.
  */
 export abstract class CollaborationProviderBase implements ICollaborationProvider {
   protected _status: CollaborationStatus = CollaborationStatus.Disconnected;
@@ -125,6 +128,7 @@ export abstract class CollaborationProviderBase implements ICollaborationProvide
   protected _statusChanged = new Signal<this, CollaborationStatus>(this);
   protected _errorOccurred = new Signal<this, Error>(this);
   protected _syncStateChanged = new Signal<this, boolean>(this);
+  protected _readOnlyChanged = new Signal<this, boolean>(this);
   protected _isDisposed = false;
 
   constructor(public readonly type: string) {}
@@ -137,6 +141,13 @@ export abstract class CollaborationProviderBase implements ICollaborationProvide
     return this._status === CollaborationStatus.Connected;
   }
 
+  /**
+   * A Yjs room has no view-only access: the host decides.
+   */
+  get readOnly(): boolean {
+    return false;
+  }
+
   get isDisposed(): boolean {
     return this._isDisposed;
   }
@@ -146,7 +157,12 @@ export abstract class CollaborationProviderBase implements ICollaborationProvide
       statusChanged: this._statusChanged,
       errorOccurred: this._errorOccurred,
       syncStateChanged: this._syncStateChanged,
+      readOnlyChanged: this._readOnlyChanged,
     };
+  }
+
+  createSharedModel(): YNotebook {
+    return new YNotebook();
   }
 
   abstract connect(

@@ -138,6 +138,75 @@ const editorExtensions = [
 />;
 ```
 
+## Collaboration
+
+Several people edit one notebook through a collaboration provider. Loro is the
+default backend; Yjs is selectable.
+
+```jsx
+import { useMemo } from 'react';
+import {
+  Notebook,
+  NotebookToolbar,
+  createCollaborationProvider,
+} from '@datalayer/jupyter-react';
+
+function NotebookCollaborationExample() {
+  const { serviceManager } = useJupyter();
+  // Loro: the room of the notebook on a Jupyter server running jupyter-server-nbmodel.
+  const collaborationProvider = useMemo(
+    () => createCollaborationProvider({ path: 'test.ipynb' }),
+    []
+  );
+  return (
+    <JupyterReactTheme>
+      {serviceManager && (
+        <Notebook
+          id="test"
+          path="test.ipynb"
+          serviceManager={serviceManager}
+          collaborationProvider={collaborationProvider}
+          Toolbar={NotebookToolbar}
+        />
+      )}
+    </JupyterReactTheme>
+  );
+}
+```
+
+- What is typed is sent as text splices; the others' carets and selections
+  show in the cells, with their name and color.
+- The others' avatars show at the end of `NotebookToolbar`.
+  `NotebookCollaborators` and `useNotebookCollaborators(notebookId)` are
+  exported for a toolbar of your own.
+- A connection the room lets view only gets a read-only notebook.
+- Use one provider per notebook.
+
+To collaborate over Yjs with `jupyter-collaboration`, ask for it:
+
+```jsx
+const collaborationProvider = createCollaborationProvider({
+  backend: 'yjs',
+  path: 'test.ipynb',
+});
+```
+
+For a notebook of the Datalayer cloud, give the Loro provider a room resolver.
+The `id` of the `Notebook` is then the notebook's id in the cloud:
+
+```jsx
+import { LoroCollaborationProvider, datalayerRoom } from '@datalayer/jupyter-react';
+
+const collaborationProvider = new LoroCollaborationProvider({
+  // runUrl: the URL of the Datalayer cloud.
+  room: datalayerRoom({ runUrl, token }),
+  user: { id: 'ada', name: 'Ada Lovelace', color: '#8250df' },
+});
+```
+
+The examples `NotebookCollaborationLoro` and `NotebookCollaborationYjs` show
+two people in one notebook with each backend.
+
 ## More Examples
 
 The below picture is an example of Notebook into a React.js component.

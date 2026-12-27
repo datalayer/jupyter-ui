@@ -60,7 +60,12 @@ import {
   type SessionManager,
 } from '@jupyterlab/services';
 import type { ISessionConnection } from '@jupyterlab/services/lib/session/session';
-import { YNotebook, type IYText } from '@jupyter/ydoc';
+import type { YNotebook, IYText } from '@jupyter/ydoc';
+import {
+  isLoroCell,
+  loroBinding,
+  loroCursors,
+} from '@datalayer/loro-sync/jupyter';
 import { find } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { JSONExt } from '@lumino/coreutils';
@@ -84,6 +89,7 @@ import { useJupyterReactStore } from '../../state';
 import { newUuid, remoteUserCursors } from '../../utils';
 import { Lumino } from '../lumino';
 import { watchFirstPaint } from './firstPaint';
+import { followReadOnly } from './readOnly';
 import { NotebookSkeleton } from './NotebookSkeleton';
 import { getMarked } from './marked/marked';
 import type { NotebookExtension } from './NotebookExtensions';
@@ -822,6 +828,15 @@ export function NotebookBase(props: INotebookBaseProps): JSX.Element {
     };
   }, [context, extensions, features.commands, widgetFactory, panelProvider]);
 
+  // A notebook the model says read-only has read-only cells: a viewer of a
+  // shared document, whose cells cannot say it in their metadata.
+  useEffect(() => {
+    if (!panel) {
+      return;
+    }
+    return followReadOnly(panel);
+  }, [panel]);
+
   // The skeleton stays over the panel until its cells are on screen.
   useEffect(() => {
     setPainted(false);
@@ -1464,7 +1479,8 @@ export function useNotebookModel(options: IOptions): NotebookModel | null {
     if (collaborationProvider && serviceManager && id) {
       const setupCollaboration = async () => {
         try {
-          const sharedModel = new YNotebook();
+          // The provider knows what its backend syncs: a Loro or a Yjs notebook.
+          const sharedModel = collaborationProvider.createSharedModel();
 
           // Connect to the collaboration provider
           await collaborationProvider.connect(sharedModel, id, {
@@ -1475,20 +1491,30 @@ export function useNotebookModel(options: IOptions): NotebookModel | null {
           if (isMounted) {
             const model = new NotebookModel({
               collaborationEnabled: true,
-              disableDocumentWideUndoRedo: true,
-              sharedModel: sharedModel as any,
+              sharedModel,
             });
-            model.readOnly = readonly;
+            // Read-only when the host says so, or when the room lets this
+            // connection view only; followed if the access changes.
+            const applyAccess = () => {
+              model.readOnly = readonly || collaborationProvider.readOnly;
+            };
+            applyAccess();
+            const { readOnlyChanged } = collaborationProvider.events;
+            readOnlyChanged.connect(applyAccess);
             setModel(model);
 
             disposable.add({
               dispose: () => {
+                readOnlyChanged.disconnect(applyAccess);
                 collaborationProvider.disconnect();
               },
               get isDisposed() {
                 return false;
               },
             });
+          } else if (collaborationProvider.getSharedModel() === sharedModel) {
+            // Unmounted while connecting: nothing will show this document.
+            collaborationProvider.disconnect();
           }
         } catch (error) {
           console.error('Failed to setup collaboration:', error);
@@ -1606,11 +1632,18 @@ class CommonFeatures {
     editorExtensions.addExtension({
       name: 'shared-model-binding',
       factory: options => {
-        const sharedModel = options.model.sharedModel as IYText;
+        // A Loro cell is bound to its Loro text, any other model to its Yjs text.
+        const sharedModel = options.model.sharedModel;
+        if (isLoroCell(sharedModel)) {
+          return EditorExtensionRegistry.createImmutableExtension(
+            loroBinding(sharedModel)
+          );
+        }
+        const ytext = sharedModel as IYText;
         return EditorExtensionRegistry.createImmutableExtension(
           ybinding({
-            ytext: sharedModel.ysource,
-            undoManager: sharedModel.undoManager ?? undefined,
+            ytext: ytext.ysource,
+            undoManager: ytext.undoManager ?? undefined,
           })
         );
       },
@@ -1618,7 +1651,13 @@ class CommonFeatures {
     editorExtensions.addExtension({
       name: 'remote-user-cursors',
       factory(options) {
-        const { awareness, ysource: ytext } = options.model.sharedModel as any;
+        const sharedModel = options.model.sharedModel;
+        if (isLoroCell(sharedModel)) {
+          return EditorExtensionRegistry.createImmutableExtension(
+            loroCursors(sharedModel)
+          );
+        }
+        const { awareness, ysource: ytext } = sharedModel as any;
         return EditorExtensionRegistry.createImmutableExtension(
           remoteUserCursors({ awareness, ytext })
         );

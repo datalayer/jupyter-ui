@@ -17,6 +17,10 @@ import {
   MarkdownIcon,
 } from '@primer/octicons-react';
 import { useNotebookStore } from '../NotebookState';
+import {
+  NotebookCollaborators,
+  useNotebookCollaborators,
+} from '../collaborators';
 
 /**
  * Keys of the items the notebook toolbar provides.
@@ -32,6 +36,7 @@ export const NOTEBOOK_TOOLBAR_ITEM_KEYS = {
   delete: 'notebook-delete',
   insert: 'notebook-insert',
   cellType: 'notebook-cell-type',
+  collaborators: 'notebook-collaborators',
 } as const;
 
 /**
@@ -48,6 +53,7 @@ export const NOTEBOOK_TOOLBAR_ITEM_ORDERS = {
   delete: 300,
   insert: 400,
   cellType: 410,
+  collaborators: 900,
 } as const;
 
 export type INotebookToolbarProps = {
@@ -90,6 +96,8 @@ export function useNotebookToolbarItems(notebookId: string): ToolbarItem[] {
   const kernelStatus = notebookStore.selectKernelStatus(notebookId);
   const isBusy = kernelStatus === 'busy';
   const isIdle = kernelStatus === 'idle';
+  // The others in a shared notebook, at the trailing edge; nothing while alone.
+  const hasCollaborators = useNotebookCollaborators(notebookId).length > 0;
 
   return useMemo(
     (): ToolbarItem[] => [
@@ -195,8 +203,18 @@ export function useNotebookToolbarItems(notebookId: string): ToolbarItem[] {
           },
         ],
       },
+      ...(hasCollaborators
+        ? ([
+            {
+              key: NOTEBOOK_TOOLBAR_ITEM_KEYS.collaborators,
+              type: 'custom',
+              order: NOTEBOOK_TOOLBAR_ITEM_ORDERS.collaborators,
+              render: () => <NotebookCollaborators notebookId={notebookId} />,
+            },
+          ] satisfies ToolbarItem[])
+        : []),
     ],
-    [insertType, isBusy, isIdle, notebookId, notebookStore]
+    [hasCollaborators, insertType, isBusy, isIdle, notebookId, notebookStore]
   );
 }
 
@@ -217,12 +235,25 @@ export const NotebookToolbar = (props: INotebookToolbarProps) => {
   } = props;
   const items = useNotebookToolbarItems(notebookId);
   const visibleItems = useMemo(() => {
-    if (!hiddenItems?.length) {
-      return items;
+    const hidden = new Set(hiddenItems ?? []);
+    const visible = items.filter(item => !hidden.has(item.key));
+    // The collaborators sit on the trailing edge: behind the host's spacer
+    // when it has one, behind one of their own otherwise.
+    const showsCollaborators = visible.some(
+      item => item.key === NOTEBOOK_TOOLBAR_ITEM_KEYS.collaborators
+    );
+    if (
+      showsCollaborators &&
+      !extraItems?.some(item => item.type === 'spacer')
+    ) {
+      visible.push({
+        key: 'notebook-spacer-collaborators',
+        type: 'spacer',
+        order: NOTEBOOK_TOOLBAR_ITEM_ORDERS.collaborators - 1,
+      });
     }
-    const hidden = new Set(hiddenItems);
-    return items.filter(item => !hidden.has(item.key));
-  }, [items, hiddenItems]);
+    return visible;
+  }, [items, hiddenItems, extraItems]);
   return (
     <Toolbar
       items={visibleItems}
