@@ -4,6 +4,13 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
+## 2.0.32
+
+### Changed
+
+- Notebook collaboration runs on Loro by default, Yjs by choice: `LoroCollaborationProvider`, `createCollaborationProvider` and `datalayerRoom`. The provider makes the shared model, and says when the room turns read-only (`readOnlyChanged`).
+- The Loro notebook model comes from `@datalayer/nbmodel` 2.0.0 and the provider from `@datalayer/loro-sync` 2.0.0.
+
 ## 2.0.31
 
 ### Changed
