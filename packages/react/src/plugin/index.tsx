@@ -21,6 +21,13 @@
  * the spaces plugin hands an artifact to; Save writes such a notebook back to
  * its space.
  *
+ * A notebook that has a room is edited in it, with others: the room of the
+ * host's Jupyter server (`jupyter-server-nbmodel`) for a notebook of the
+ * directory, the Datalayer cloud's for a notebook of a space, once the host
+ * says who is signed in (`collaboration`). The same notebook is then shown
+ * beside itself, on a second connection to its room, by `SplitView` and
+ * `NotebookSecondPane`.
+ *
  * ```ts
  * configurePlugin(NotebooksPlugin, {
  *   backendUrl: window.location.origin,
@@ -45,6 +52,7 @@ import { registerNotebookCommands } from './commands';
 import { NotebooksSidebar } from './NotebooksList';
 import { NotebooksView } from './NotebooksView';
 import { ShellView } from './points';
+import type { NotebooksCollaboration } from './rooms';
 import {
   configureNotebooks,
   loadNotebooks,
@@ -71,6 +79,8 @@ export type NotebooksPluginConfig = {
   backendUrl?: string;
   /** The Jupyter server the cells run on. Without one, a notebook opens with no kernel. */
   jupyter?: JupyterServerConnection;
+  /** Who is signed in on the host's page: joins the rooms as them, and opens the rooms of their spaces. */
+  collaboration?: NotebooksCollaboration;
   /** Whether to contribute a "Notebooks" view to the shell's selector. */
   shellView: boolean;
   shellViewOrder: number;
@@ -93,6 +103,7 @@ export const NotebooksPlugin = definePlugin<
     slot: 'main',
     backendUrl: undefined,
     jupyter: undefined,
+    collaboration: undefined,
     shellView: true,
     shellViewOrder: 40,
   },
@@ -117,6 +128,7 @@ export const NotebooksPlugin = definePlugin<
     configureNotebooks({
       backendUrl: config.backendUrl,
       jupyter: config.jupyter,
+      collaboration: config.collaboration,
     });
     // Unawaited: the list renders empty and fills, and says it when it cannot.
     void loadNotebooks().catch(() => undefined);
@@ -146,6 +158,26 @@ export { registerNotebookCommands } from './commands';
 export { NotebooksList, NotebooksSidebar } from './NotebooksList';
 export { NotebooksView } from './NotebooksView';
 export { NotebookWorkspace } from './NotebookWorkspace';
+export { NotebookSecondPane } from './NotebookSecondPane';
+export {
+  createNotebookRoomProvider,
+  useNotebookRoomProvider,
+  type NotebookRoomConnection,
+  type NotebookRoomProviderOptions,
+} from './roomProvider';
+export {
+  NO_ROOM,
+  type DatalayerCloud,
+  type NotebookRoom,
+  type NotebooksCollaboration,
+} from './rooms';
+export {
+  SplitView,
+  SplitViewToggle,
+  type SplitViewProps,
+  type SplitViewToggleProps,
+} from './SplitView';
+export * from './splitViewState';
 export { ShellView } from './points';
 export * from './store';
 export default NotebooksPlugin;

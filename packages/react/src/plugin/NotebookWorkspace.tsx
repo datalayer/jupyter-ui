@@ -13,6 +13,11 @@
  * in the directory, which is edited and run. Export and Import sit beside
  * Save (see `NotebookSpecButtons`).
  *
+ * A notebook that has a room (see `rooms`) is edited in it, on the same
+ * kernel as it would have without: the `Notebook` is given the room's
+ * provider in place of the content read, and the room's keeper saves every
+ * change, so there is no Save, no "unsaved" and nothing written from here.
+ *
  * The toolbar's own Save (and the notebook's save command) asks the notebook
  * store for a save; this view answers that request by writing the file, so
  * there is one way a notebook reaches the disk.
@@ -37,11 +42,16 @@ import {
 import { Notebook } from '../components/notebook/Notebook';
 import { notebookStore } from '../components/notebook/NotebookState';
 import { CellSidebarExtension } from '../components/notebook/cell/sidebar/CellSidebarExtension';
-import { NotebookToolbar } from '../components/notebook/toolbar/NotebookToolbar';
+import {
+  NOTEBOOK_TOOLBAR_ITEM_KEYS,
+  NotebookToolbar,
+  type INotebookToolbarProps,
+} from '../components/notebook/toolbar/NotebookToolbar';
 import { ServiceManagerLess } from '../jupyter/services/ServiceManagerLess';
 import { JupyterReactTheme } from '../theme/JupyterReactTheme';
 import { NotebookSpecButtons, type SpecMessage } from './NotebookSpecButtons';
 import { type NotebookBackend, useNotebookKernel } from './notebookKernel';
+import { useNotebookRoomProvider } from './roomProvider';
 import {
   baselineOpenNotebook,
   checkOpenNotebookDirty,
@@ -53,6 +63,17 @@ import {
   useNotebooksState,
   type JupyterServerConnection,
 } from './store';
+
+/** What the toolbar of a notebook in a room leaves out: its room saves it. */
+const ROOM_HIDDEN_ITEMS = [
+  NOTEBOOK_TOOLBAR_ITEM_KEYS.save,
+  'notebook-divider-file',
+];
+
+/** The toolbar of a notebook in a room: the notebook's, without Save. */
+const RoomNotebookToolbar = (props: INotebookToolbarProps): JSX.Element => (
+  <NotebookToolbar {...props} hiddenItems={ROOM_HIDDEN_ITEMS} />
+);
 
 /** A save the notebook store was asked for, answered by writing the file. */
 const useSaveRequests = (id: string): void => {
@@ -182,14 +203,25 @@ const NotebookOnKernel = ({
   path: string;
   backend: NotebookBackend;
 }): JSX.Element => {
-  const { content } = useNotebooksState();
+  const { content, room } = useNotebooksState();
   const { serviceManager, kernel, error } = useNotebookKernel(backend);
+  // The notebook's own connection to its room, when it has one.
+  const connection = useNotebookRoomProvider(room);
   const extensions = useMemo(() => [new CellSidebarExtension()], []);
   const id = notebookIdOf(path);
   useSaveRequests(id);
-  useDirtyTracking(id, Boolean(serviceManager && kernel && content));
+  // A notebook in a room has no file of this page to differ from.
+  useDirtyTracking(id, Boolean(serviceManager && kernel && content && !room));
   if (error) {
     return <Flash variant="danger">The kernel did not start: {error}</Flash>;
+  }
+  if (room && !connection.provider) {
+    // Never the content read: beside a room, a copy would diverge from it.
+    return (
+      <Flash variant="danger">
+        The room of this notebook was not joined: {connection.error}
+      </Flash>
+    );
   }
   if (!serviceManager || !kernel || !content) {
     return (
@@ -204,18 +236,26 @@ const NotebookOnKernel = ({
     );
   }
   return (
-    <Notebook
-      // A new notebook is a new editor: the key keeps one path's cells out of another's.
-      key={id}
-      id={id}
-      nbformat={content}
-      serviceManager={serviceManager}
-      kernel={kernel}
-      extensions={extensions}
-      Toolbar={NotebookToolbar}
-      height="calc(100dvh - 190px)"
-      cellSidebarMargin={120}
-    />
+    <>
+      {connection.error ? (
+        <Flash variant="danger" sx={{ mb: 2 }}>
+          The room of this notebook: {connection.error}
+        </Flash>
+      ) : null}
+      <Notebook
+        // A new notebook is a new editor: the key keeps one path's cells out of another's.
+        key={id}
+        id={id}
+        nbformat={connection.provider ? undefined : content}
+        collaborationProvider={connection.provider}
+        serviceManager={serviceManager}
+        kernel={kernel}
+        extensions={extensions}
+        Toolbar={connection.provider ? RoomNotebookToolbar : NotebookToolbar}
+        height="calc(100dvh - 190px)"
+        cellSidebarMargin={120}
+      />
+    </>
   );
 };
 
@@ -336,6 +376,7 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
     examples,
     space,
     example,
+    room,
   } = useNotebooksState();
   useSaveShortcut();
   const [specMessage, setSpecMessage] = useState<SpecMessage>();
@@ -383,6 +424,10 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
               <LockIcon size={12} /> An example, read-only: make a copy to edit
               and run it.
             </Text>
+          ) : space && room ? (
+            <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+              From {space.name}: edited in its room, which saves every change.
+            </Text>
           ) : space ? (
             <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
               {space.saves
@@ -393,6 +438,9 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
             <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
               <Text sx={{ fontFamily: 'mono' }}>{path}</Text> · runs in your
               browser
+              {room
+                ? ' · edited in its room on the Jupyter server, which saves every change'
+                : null}
             </Text>
           )}
         </Box>
@@ -409,7 +457,20 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
             readOnly={Boolean(example)}
             onMessage={setSpecMessage}
           />
-          {dirty && !saving ? (
+          {room ? (
+            <Text
+              data-notebook-room={room.kind}
+              sx={{
+                fontSize: 0,
+                color: 'fg.muted',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+              }}
+            >
+              <CheckIcon size={12} /> Saved by its room
+            </Text>
+          ) : dirty && !saving ? (
             <Text sx={{ fontSize: 0, color: 'fg.muted' }}>Unsaved changes</Text>
           ) : savedAt && !saving ? (
             <Text
@@ -432,7 +493,7 @@ export const NotebookWorkspace = ({ path }: { path: string }): JSX.Element => {
             >
               Make a copy
             </Button>
-          ) : (
+          ) : room ? null : (
             <Button
               variant="primary"
               leadingVisual={DownloadIcon}

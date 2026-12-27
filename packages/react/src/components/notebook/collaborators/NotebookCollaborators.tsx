@@ -4,7 +4,13 @@
  * MIT License
  */
 
-import { useCallback, useRef, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { Collaborators, type Collaborator } from '@datalayer/primer-addons';
 import { useNotebookStore } from '../NotebookState';
 import {
@@ -17,10 +23,20 @@ const NOBODY: Collaborator[] = [];
 const noop = () => undefined;
 
 /**
+ * Whether the people of a notebook list the local person too, first: on in
+ * a split view, where each side shows both connections of the one person.
+ * Elsewhere the list is of the others only.
+ */
+export const NotebookCollaboratorsSelfContext = createContext(false);
+
+/**
  * The others in a notebook, whatever its collaboration backend: read from
  * the awareness of its shared model. Empty for a notebook that is not
  * shared. Re-renders when someone joins, leaves or changes identity, not
  * when a caret moves.
+ *
+ * Under {@link NotebookCollaboratorsSelfContext}, the local person is
+ * listed first.
  *
  * @param notebookId The `id` of the `Notebook` component
  */
@@ -31,6 +47,7 @@ export function useNotebookCollaborators(notebookId: string): Collaborator[] {
   const awareness = (
     model?.sharedModel as { awareness?: ICollaboratorsAwareness } | undefined
   )?.awareness;
+  const self = useContext(NotebookCollaboratorsSelfContext);
   const last = useRef<Collaborator[]>(NOBODY);
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -43,12 +60,12 @@ export function useNotebookCollaborators(notebookId: string): Collaborator[] {
     [awareness]
   );
   const snapshot = useCallback(() => {
-    const next = awareness ? collaboratorsOf(awareness) : NOBODY;
+    const next = awareness ? collaboratorsOf(awareness, { self }) : NOBODY;
     if (!sameCollaborators(last.current, next)) {
       last.current = next;
     }
     return last.current;
-  }, [awareness]);
+  }, [awareness, self]);
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 

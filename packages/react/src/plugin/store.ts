@@ -22,6 +22,13 @@
  * `example/<name>`, read-only: nothing writes it, and Make a copy
  * ({@link openExample}) is how it is edited.
  *
+ * A notebook that has a room (`room`: the Jupyter server's for a notebook
+ * of the directory, the Datalayer cloud's for a notebook of a space, see
+ * `rooms`) is edited in it: the room is what the notebook is, and whoever
+ * keeps the room saves it. Nothing here writes such a notebook: Save, and
+ * the save before leaving, write nothing, so no copy held by this page can
+ * replace what was edited in the room.
+ *
  * @module plugin/store
  */
 
@@ -31,6 +38,13 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { notebookStore } from '../components/notebook/NotebookState';
 import type { ImportPlan } from './notebookSpec';
+import {
+  NO_ROOM,
+  directoryNotebookRoom,
+  spaceNotebookRoom,
+  type NotebookRoom,
+  type NotebooksCollaboration,
+} from './rooms';
 
 /** One notebook of the served directory, as the API lists it. */
 export type NotebookEntry = {
@@ -54,6 +68,8 @@ export type JupyterServerConnection = { url: string; token: string };
 export type NotebooksState = {
   backendUrl?: string;
   jupyter?: JupyterServerConnection;
+  /** Who is signed in on the host's page, for the rooms: see `rooms`. */
+  collaboration?: NotebooksCollaboration;
   /** The served directory, as the server says it. */
   directory?: string;
   entries: NotebookEntry[];
@@ -77,6 +93,10 @@ export type NotebooksState = {
   space?: SpaceOrigin;
   /** When the open notebook is an example: its file name. It is read-only. */
   example?: string;
+  /** The room the open notebook is edited in, and saved by, when it has one. */
+  room?: NotebookRoom;
+  /** Why the open notebook has no room, when it has none. */
+  noRoom?: string;
 };
 
 /** Where a notebook opened from a space came from. */
@@ -148,10 +168,12 @@ const failure = async (response: Response): Promise<string> => {
 export function configureNotebooks(options: {
   backendUrl?: string;
   jupyter?: JupyterServerConnection;
+  collaboration?: NotebooksCollaboration;
 }): void {
   notebooksStore.setState({
     backendUrl: options.backendUrl,
     jupyter: options.jupyter,
+    collaboration: options.collaboration,
   });
 }
 
@@ -223,9 +245,10 @@ let opening = 0;
  * not is written first. A save that fails throws, and the notebook stays.
  */
 async function saveBeforeLeaving(): Promise<void> {
-  const { space, example } = getNotebooksState();
-  if ((space && !space.saves) || example) {
-    // A copy has nowhere to go, an example is read-only: nothing to write.
+  const { space, example, room } = getNotebooksState();
+  if ((space && !space.saves) || example || room) {
+    // A copy has nowhere to go, an example is read-only, and a notebook in
+    // a room is saved by its room: nothing to write.
     return;
   }
   checkOpenNotebookDirty();
@@ -246,9 +269,12 @@ export async function openNotebook(path: string): Promise<void> {
   const request = ++opening;
   try {
     await saveBeforeLeaving();
-    const response = await fetch(api(path), {
-      headers: { Accept: 'application/json' },
-    });
+    // The file and its room, asked together: the server says once whether
+    // it serves rooms, and is not asked again.
+    const [response, inRoom] = await Promise.all([
+      fetch(api(path), { headers: { Accept: 'application/json' } }),
+      directoryNotebookRoom(path, getNotebooksState().jupyter),
+    ]);
     if (!response.ok) {
       throw new Error(`Could not open ${path}: ${await failure(response)}`);
     }
@@ -267,6 +293,8 @@ export async function openNotebook(path: string): Promise<void> {
       dirty: false,
       space: undefined,
       example: undefined,
+      room: inRoom.room,
+      noRoom: inRoom.noRoom,
     });
   } catch (error) {
     if (request === opening) {
@@ -296,6 +324,8 @@ export async function closeNotebook(): Promise<void> {
     dirty: false,
     space: undefined,
     example: undefined,
+    room: undefined,
+    noRoom: undefined,
   });
 }
 
@@ -308,6 +338,10 @@ export const SPACE_FOLDER = 'space';
  * nbformat read and shown, on the host's kernels like any other. Save writes
  * it back through the request's `write`; a request without one opens a copy,
  * and the page says so.
+ *
+ * Signed in on the host's page (`collaboration`), a notebook Datalayer
+ * keeps is edited in its room instead: the room saves it, and Save writes
+ * nothing.
  *
  * Rejects with a sentence when the content is not a notebook.
  */
@@ -335,6 +369,7 @@ export async function openSpaceNotebook(
   }
   baseline = undefined;
   spaceWrite = request.content.write;
+  const inRoom = spaceNotebookRoom(request, getNotebooksState().collaboration);
   notebooksStore.setState({
     open: `${SPACE_FOLDER}/${request.id}`,
     content,
@@ -349,6 +384,8 @@ export async function openSpaceNotebook(
       saves: spaceWrite !== undefined,
     },
     example: undefined,
+    room: inRoom.room,
+    noRoom: inRoom.noRoom,
   });
 }
 
@@ -422,6 +459,8 @@ export async function viewExample(name: string): Promise<void> {
       dirty: false,
       space: undefined,
       example: name,
+      room: undefined,
+      noRoom: NO_ROOM.example,
     });
   } catch (error) {
     if (request === opening) {
@@ -480,7 +519,12 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
     notebooksStore.setState({ saveError: readOnly });
     throw new Error(readOnly);
   }
-  const { space } = getNotebooksState();
+  const { space, room } = getNotebooksState();
+  if (room) {
+    // The room is what the notebook is, and its keeper saves every change:
+    // a copy written from here could only replace what was edited there.
+    return roomEntry(open, space);
+  }
   if (space) {
     return saveToSpace(open, space, JSON.stringify(model.toJSON()));
   }
@@ -520,6 +564,27 @@ export async function saveOpenNotebook(): Promise<NotebookEntry> {
     });
     throw error;
   }
+}
+
+/** The open notebook as the list has it, for a save its room made: nothing is written, nothing is read. */
+function roomEntry(
+  open: string,
+  space: SpaceOrigin | undefined
+): NotebookEntry {
+  const listed = getNotebooksState().entries.find(each => each.path === open);
+  if (listed) {
+    return listed;
+  }
+  const name = space?.title ?? open.split('/').at(-1) ?? open;
+  return {
+    path: open,
+    name,
+    folder: space ? SPACE_FOLDER : open.split('/').slice(0, -1).join('/'),
+    size: 0,
+    modified: new Date().toISOString(),
+    title: space?.title ?? null,
+    cells: null,
+  };
 }
 
 /** Write the open notebook of a space back to it; what it answers for the list is an entry of its own. */
