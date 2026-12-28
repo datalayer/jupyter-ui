@@ -181,7 +181,7 @@ Plugin enabling Jupyter notebook integration in Docusaurus documentation sites.
 
 ### Frontend Stack
 
-- **React 18.3.1** - UI framework
+- **React 19** - UI framework
 - **TypeScript 5.8.3** - Type safety
 - **JupyterLab packages** - Core Jupyter functionality
 - **Lumino** - Widget toolkit (underlying layer)
