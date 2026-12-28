@@ -4,13 +4,41 @@
  * MIT License
  */
 
+import { PageConfig } from '@jupyterlab/coreutils';
 import { ServiceManager } from '@jupyterlab/services';
 import { createLiteServer, Lite } from '../lite';
 import type { JupyterLiteServerPlugin } from '../lite/server/app';
+import {
+  PYODIDE_KERNEL_PLUGIN_ID,
+  withPyodidePackages,
+} from '../lite/pyodide-kernel-extension/pluginId';
+
+export { PYODIDE_KERNEL_PLUGIN_ID, withPyodidePackages };
+
+/** What the browser kernel is started with. */
+export type LiteKernelOptions = {
+  /**
+   * The packages of the Pyodide distribution (`numpy`, `pandas`,
+   * `matplotlib`…) loaded while the kernel boots, before any code runs:
+   * code can import them at once, also from inside `exec`, where no
+   * import is seen ahead of the run.
+   */
+  packages?: readonly string[];
+};
 
 export const createLiteServiceManager = (
-  lite: Lite = true
+  lite: Lite = true,
+  options: LiteKernelOptions = {}
 ): Promise<ServiceManager.IManager> => {
+  if (options.packages?.length) {
+    PageConfig.setOption(
+      'litePluginSettings',
+      withPyodidePackages(
+        PageConfig.getOption('litePluginSettings'),
+        options.packages
+      )
+    );
+  }
   const liteServiceManager = createLiteServer().then(async liteServer => {
     // Load the browser kernel.
     const mod =

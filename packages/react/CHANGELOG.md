@@ -4,6 +4,12 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
+## 2.0.34
+
+### Added
+
+- The browser kernel takes the packages it loads at boot: `createLiteServiceManager(true, { packages: ['numpy'] })`. They are packages of the Pyodide distribution, loaded with Pyodide before any code runs, so a cell imports them at once, also from code run through `exec`. `withPyodidePackages` and `PYODIDE_KERNEL_PLUGIN_ID` name the page setting behind it (`litePluginSettings`).
+
 ## 2.0.33
 
 ### Changed

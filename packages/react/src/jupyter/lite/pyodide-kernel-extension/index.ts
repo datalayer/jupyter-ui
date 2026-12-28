@@ -14,6 +14,7 @@ import {
   JupyterLiteServerPlugin,
 } from '../server';
 import { IKernel, IKernelSpecs } from '../kernel';
+import { PYODIDE_KERNEL_PLUGIN_ID as PLUGIN_ID } from './pluginId';
 import { IBroadcastChannelWrapper } from '../contents';
 
 // @ts-expect-error - JSON import is not typed
@@ -28,11 +29,6 @@ const KERNEL_ICON_URL = `data:image/svg+xml;base64,${btoa(KERNEL_ICON_SVG_STR)}`
  */
 const PYODIDE_CDN_URL =
   'https://cdn.jsdelivr.net/pyodide/v0.27.1/full/pyodide.js';
-
-/**
- * The id for the extension, and key in the litePlugins.
- */
-const PLUGIN_ID = '@datalayer/jupyter-react/pyodide-kernel-extension:kernel';
 
 /**
  * A plugin to register the Pyodide kernel.
