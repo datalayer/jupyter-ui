@@ -4,6 +4,12 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
+## 2.0.35
+
+### Fixed
+
+- A Lumino widget replaced by another leaves its container, in React StrictMode too. There the mount effect runs twice and the wrapper then skipped every later detach: an `Output` whose adapter was rebuilt (a kernel that connects, outputs that change) kept each earlier output area beside the new one, so a stored plot was drawn two times or more.
+
 ## 2.0.34
 
 ### Added
