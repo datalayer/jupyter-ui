@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-docusaurus-plugin",
-  "version": "2.0.37",
+  "version": "2.0.38",
   "description": "Docusaurus Plugin for Jupyter",
   "main": "lib/index.js",
   "license": "MIT",
