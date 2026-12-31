@@ -32,7 +32,24 @@ jobs:
       - name: Build React package (webpack)
         run: cd packages/react && npm run build:lib
 
-  # React package - Vite build
+  # React package - unit tests (jest). They compile from src: nothing is built
+  # first, so the job is the install and the tests, beside the build jobs.
+  react-jest:
+    name: '@datalayer/jupyter-react (jest)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+      - name: Run the unit tests
+        run: cd packages/react && npx jest --ci
+
   react-vite:
     name: '@datalayer/jupyter-react (vite) - Node ${{ matrix.node-version }}'
     runs-on: ubuntu-latest
