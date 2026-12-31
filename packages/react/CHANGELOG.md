@@ -4,6 +4,17 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
+## 2.0.40
+
+### Fixed
+
+- A `Notebook` or a `Cell` unmounted while its session starts no longer throws `Disposed`: the session context checks that it is still alive after each wait, and stops quietly when it is not. Before, an unmount at the wrong moment left an unhandled `Disposed` rejection.
+- From npm, a `MarimoNotebook` says what is missing and how to get it: the package is published without Marimo's runtime bundle (about 28 MB), and the error now lists the steps (clone the repository at the installed version, `npm install`, `npm run build:lib:marimo` in `packages/react`, copy `lib/marimo/bundle` into the application's `node_modules/@datalayer/jupyter-react`), one per line. The Marimo page of the docs has the same steps. The reactive variant needs no bundle.
+
+### Changed
+
+- A `Notebook` and a `Cell` ask the server for its running sessions only when the session manager does not already know the session of their kernel: one request less when each starts.
+
 ## 2.0.39
 
 ### Changed

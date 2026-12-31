@@ -174,7 +174,12 @@ export const MarimoNotebook = (props: MarimoNotebookProps) => {
     return (
       <div
         role="alert"
-        style={{ padding: '1rem', color: 'var(--fgColor-danger, #d1242f)' }}
+        style={{
+          padding: '1rem',
+          color: 'var(--fgColor-danger, #d1242f)',
+          // The missing bundle's message is a list of steps, one per line.
+          whiteSpace: 'pre-wrap',
+        }}
       >
         {failure}
       </div>
