@@ -57,7 +57,6 @@ import {
   type Kernel as JupyterKernel,
   type ServiceManager,
   type Session,
-  type SessionManager,
 } from '@jupyterlab/services';
 import type { ISessionConnection } from '@jupyterlab/services/lib/session/session';
 import type { YNotebook, IYText } from '@jupyter/ydoc';
@@ -66,7 +65,6 @@ import {
   loroBinding,
   loroCursors,
 } from '@datalayer/nbmodel/jupyter';
-import { find } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { JSONExt } from '@lumino/coreutils';
 import { DisposableSet } from '@lumino/disposable';
@@ -84,6 +82,7 @@ import {
   WidgetManager,
 } from '../../jupyter';
 import { createLatexTypesetter } from '../../jupyter/createLatexTypesetter';
+import { connectRunningKernelOnInitialize } from '../../jupyter/kernel/sessionInitialize';
 import type { OnSessionConnection } from '../../state';
 import { useJupyterReactStore } from '../../state';
 import { newUuid, remoteUserCursors } from '../../utils';
@@ -1740,39 +1739,15 @@ function initializeContext(
 ) {
   const shuntContentManager = path ? false : true;
 
-  // TODO we should implement our own thing rather this Javascript patch.
-  // These are fixes on the Context and the SessionContext to have more control on the kernel launch.
-  (context.sessionContext as any)._initialize = async (): Promise<boolean> => {
-    const manager = context.sessionContext.sessionManager as SessionManager;
-    await manager.ready;
-    await manager.refreshRunning();
-    const model = find(manager.running(), model => {
-      return (
-        model.kernel?.id === (context.sessionContext.kernelPreference.id ?? '')
-      );
-    });
-    if (model) {
-      try {
-        const session = manager.connectTo({
-          model: {
-            ...model,
-            path: path ?? model.path,
-            name: path ?? model.name,
-          },
-          kernelConnectionOptions: {
-            handleComms: true,
-          },
-        });
-        (context!.sessionContext as any)._handleNewSession(session);
-        // TODO Dispose the previous KernelConnection to avoid errors with Comms.
-        // this._kernel?.connection?.dispose();
-      } catch (err) {
-        void (context!.sessionContext as any)._handleSessionError(err);
-        return Promise.reject(err);
-      }
-    }
-    return await (context!.sessionContext as any)._startIfNecessary();
-  };
+  // The session context connects to the running session of its kernel.
+  connectRunningKernelOnInitialize(context.sessionContext, {
+    kernelId: () => context.sessionContext.kernelPreference.id,
+    model: model => ({
+      ...model,
+      path: path ?? model.path,
+      name: path ?? model.name,
+    }),
+  });
 
   // Custom dispose that does not dispose the model
   (context as any).dispose = (): void => {

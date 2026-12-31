@@ -5,7 +5,6 @@
  */
 
 import { BoxPanel, Widget } from '@lumino/widgets';
-import { find } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { JSONObject } from '@lumino/coreutils';
 import {
@@ -43,7 +42,7 @@ import {
   RenderMimeRegistry,
   standardRendererFactories as initialFactories,
 } from '@jupyterlab/rendermime';
-import { Session, SessionManager } from '@jupyterlab/services';
+import { Session } from '@jupyterlab/services';
 import { runIcon } from '@jupyterlab/ui-components';
 import { createStandaloneCell, IYText } from '@jupyter/ydoc';
 import { execute as executeOutput } from './../output/OutputExecutor';
@@ -62,6 +61,7 @@ import {
 import { createLatexTypesetter } from '../../jupyter/createLatexTypesetter';
 import { requireLoader as loader } from '../../jupyter/ipywidgets/libembed-amd';
 import Kernel from '../../jupyter/kernel/Kernel';
+import { connectRunningKernelOnInitialize } from '../../jupyter/kernel/sessionInitialize';
 import getMarked from '../notebook/marked/marked';
 import CellCommands from './CellCommands';
 import { cellsStore } from './CellState';
@@ -123,37 +123,17 @@ export class CellAdapter {
       kernelPreference,
     });
 
-    // These are fixes to have more control on the kernel launch.
-    (this._sessionContext as any)._initialize = async (): Promise<boolean> => {
-      const manager = (this._sessionContext as any)
-        .sessionManager as SessionManager;
-      await manager.ready;
-      await manager.refreshRunning();
-      const model = find(manager.running(), item => {
-        //          return (item as any).path === (this._sessionContext as any)._path;
-        return item.kernel?.id === this._kernel.id;
-      });
-      if (model) {
-        try {
-          const session = manager.connectTo({
-            model,
-            kernelConnectionOptions: {
-              handleComms: true,
-            },
-          });
-          // Force handleComms to true as we know the kernel supports it
-          if (session.kernel && !session.kernel.handleComms) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (session.kernel as any).handleComms = true;
-          }
-          (this._sessionContext as any)._handleNewSession(session);
-        } catch (err) {
-          void (this._sessionContext as any)._handleSessionError(err);
-          return Promise.reject(err);
+    // The session context connects to the running session of the kernel.
+    connectRunningKernelOnInitialize(this._sessionContext, {
+      kernelId: () => this._kernel.id,
+      onSession: session => {
+        // Force handleComms to true as we know the kernel supports it
+        if (session.kernel && !session.kernel.handleComms) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (session.kernel as any).handleComms = true;
         }
-      }
-      return await (this._sessionContext as any)._startIfNecessary();
-    };
+      },
+    });
 
     const themes = new EditorThemeRegistry();
     for (const theme of EditorThemeRegistry.getDefaultThemes()) {

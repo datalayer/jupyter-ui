@@ -97,12 +97,21 @@ export const Cell = ({
         }
       );
     }
-    adapter.sessionContext.initialize().then(() => {
-      if (autoStart && adapter.cell.model) {
-        // Perform auto-start for code or markdown cells.
-        adapter.execute();
-      }
-    });
+    adapter.sessionContext
+      .initialize()
+      .then(() => {
+        // The cell may be gone by the time its session answers.
+        if (adapter.sessionContext.isDisposed) {
+          return;
+        }
+        if (autoStart && adapter.cell.model) {
+          // Perform auto-start for code or markdown cells.
+          adapter.execute();
+        }
+      })
+      .catch(reason => {
+        console.error('Failed to initialize the session of a cell.', reason);
+      });
     adapter.sessionContext.kernelChanged.connect(() => {
       void adapter.sessionContext.session?.kernel?.info.then(info => {
         // Set that session/kernel is ready for this cell when the kernel is guaranteed to be connected
