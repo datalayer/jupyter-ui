@@ -19,6 +19,10 @@
  */
 const esModules = [
   '@codemirror',
+  // The room client and the notebook model, ESM packages: installed from
+  // npm (CI) they are in node_modules; a workspace links them out of it.
+  '@datalayer/loro\\-sync',
+  '@datalayer/nbmodel',
   // The tools machinery, an ESM package (6 November 2026).
   '@datalayer/reactor',
   '@toon-format',
@@ -28,6 +32,17 @@ const esModules = [
   // touching the notebook stack pulls in transitively.
   '@microsoft',
   'exenv-es6',
+  // sanitize-html's parser and what it parses with, ESM only since
+  // htmlparser2 12: @jupyterlab/apputils reaches them through its sanitizer.
+  'dom\\-serializer',
+  'domelementtype',
+  'domhandler',
+  'domutils',
+  'entities',
+  'htmlparser2',
+  // Named too, for where they are installed under it: a path is left alone
+  // as soon as one of its node_modules holds a package that is not listed.
+  'sanitize\\-html',
   'lib0',
   'nanoid',
   'vscode\\-ws\\-jsonrpc',
