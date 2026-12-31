@@ -33,12 +33,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.resolve(here, '..');
 const lib = process.argv.includes('--lib');
 
-/** The installed `@marimo-team/frontend`, wherever npm hoisted it. */
+/**
+ * The installed `@marimo-team/frontend`: in this directory's own
+ * `node_modules` (`package.json` here, installed by `npm run build:marimo`),
+ * else wherever a workspace hoisted it.
+ */
 function findMarimo() {
   if (process.env.MARIMO_FRONTEND_DIR) {
     return path.resolve(process.env.MARIMO_FRONTEND_DIR);
   }
-  let dir = pkg;
+  let dir = here;
   for (;;) {
     const candidate = path.join(
       dir,
@@ -52,7 +56,7 @@ function findMarimo() {
     const parent = path.dirname(dir);
     if (parent === dir) {
       throw new Error(
-        '@marimo-team/frontend is not installed: run npm i (its workspace:* deps need the overrides in the root package.json)'
+        '@marimo-team/frontend is not installed: run `npm run build:marimo` in packages/react, which installs marimo/package.json (its overrides resolve the workspace:* deps)'
       );
     }
     dir = parent;
@@ -202,6 +206,9 @@ async function bundle(outdir) {
     metafile: true,
     logLevel: 'warning',
     plugins: [marimoResolver],
+    // The vendored packages sit outside this directory: what they import is
+    // installed here too.
+    nodePaths: [path.join(here, 'node_modules')],
     banner: { js: BANNER },
     // marimo's own tsconfig, which its sources are written against: legacy
     // decorators, define semantics for class fields.
@@ -344,7 +351,7 @@ function wasmBesideChunks(outdir) {
 
 /** A file of an installed package, wherever npm hoisted the package. */
 function findModule(relative) {
-  let dir = pkg;
+  let dir = here;
   for (;;) {
     const candidate = path.join(dir, 'node_modules', relative);
     if (fs.existsSync(candidate)) {

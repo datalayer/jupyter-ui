@@ -27,8 +27,13 @@ const JUPYTER_REACT_PATH_COOKIE_NAME = 'jupyter-react-kernel-path';
 /**
  * Jupyter Kernel handler
  */
-import { MarimoReactive } from '../marimo/reactive';
-import { DEFAULT_VARIANT, type JupyterVariant } from '../variant';
+import {
+  DEFAULT_VARIANT,
+  assertVariant,
+  reactiveGraph,
+  type IReactiveGraph,
+  type JupyterVariant,
+} from '../variant';
 
 export class Kernel {
   private _clientId: string;
@@ -60,6 +65,7 @@ export class Kernel {
       sessionManager,
       variant,
     } = props;
+    assertVariant(variant);
     this._variant = variant ?? DEFAULT_VARIANT;
     this._kernelSpecManager = kernelspecsManager;
     this._kernelManager = kernelManager;
@@ -243,19 +249,20 @@ export class Kernel {
     return this._session;
   }
 
-  /** Which notebook semantics this kernel follows: `jupyter`, or `marimo`. */
+  /** Which notebook semantics this kernel follows: `jupyter`, or a registered variant. */
   get variant(): JupyterVariant {
     return this._variant;
   }
 
   /**
-   * Marimo's reactive graph on this kernel: the cells registered on it and
-   * how they re-run each other. One per connection, shared by every
-   * component on the kernel; `undefined` until the kernel is connected.
+   * The reactive graph of this kernel's variant: the cells registered on it
+   * and how they re-run each other. One per connection, shared by every
+   * component on the kernel; `undefined` for the default variant, and until
+   * the kernel is connected.
    */
-  get marimo(): MarimoReactive | undefined {
+  get reactive(): IReactiveGraph | undefined {
     return this._kernelConnection
-      ? MarimoReactive.for(this._kernelConnection)
+      ? reactiveGraph(this._variant, this._kernelConnection)
       : undefined;
   }
 
@@ -408,7 +415,7 @@ export namespace Kernel {
     kernelModel?: JupyterKernel.IModel;
     /**
      * Which notebook semantics the kernel follows; `jupyter` by default.
-     * `marimo` makes every cell on it reactive (see `jupyter/marimo`).
+     * A registered variant makes every cell on it reactive (see `jupyter/variant`).
      */
     variant?: JupyterVariant;
   };

@@ -19,6 +19,7 @@ import { JupyterReactTheme } from '../theme';
 import { useJupyter } from '../jupyter';
 import { KernelIndicator } from '../components/kernel/KernelIndicator';
 import { Output } from '../components/output/Output';
+import { registerMarimoVariant } from '../marimo';
 import { useExampleThemeSettings } from './themeStore';
 
 const OUTPUTS: Array<{ id: string; code: string; title: string }> = [
@@ -34,6 +35,9 @@ const OUTPUTS: Array<{ id: string; code: string; title: string }> = [
     code: 'f"Twice {base} is {double}"',
   },
 ];
+
+// The variant is opt-in: nothing registers it but this.
+registerMarimoVariant();
 
 const MarimoOutputExample = () => {
   const { defaultKernel } = useJupyter({ startDefaultKernel: true });

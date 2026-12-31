@@ -47,8 +47,13 @@ import { Session, SessionManager } from '@jupyterlab/services';
 import { runIcon } from '@jupyterlab/ui-components';
 import { createStandaloneCell, IYText } from '@jupyter/ydoc';
 import { execute as executeOutput } from './../output/OutputExecutor';
-import { MarimoReactive } from '../../jupyter/marimo/reactive';
-import { DEFAULT_VARIANT, type JupyterVariant } from '../../jupyter/variant';
+import {
+  DEFAULT_VARIANT,
+  assertVariant,
+  reactiveGraph,
+  type IReactiveGraph,
+  type JupyterVariant,
+} from '../../jupyter/variant';
 import {
   ClassicWidgetManager,
   WIDGET_MIMETYPE,
@@ -79,6 +84,7 @@ export class CellAdapter {
   public constructor(options: CellAdapter.ICellAdapterOptions) {
     const { id, type, source, outputs, kernel, boxOptions, variant } = options;
     this._id = id;
+    assertVariant(variant);
     this._variant = variant;
     this._outputs = outputs;
     this._kernel = kernel;
@@ -471,7 +477,7 @@ export class CellAdapter {
   }
 
   /**
-   * Run the cell, and — on a marimo kernel — what depends on it.
+   * Run the cell, and — with a reactive variant — what depends on it.
    *
    * `react: false` runs the cell alone: it is how the kernel's reactive graph
    * runs this cell as a dependent of another.
@@ -487,11 +493,9 @@ export class CellAdapter {
     }
   };
 
-  private reactive(): MarimoReactive | undefined {
+  private reactive(): IReactiveGraph | undefined {
     const connection = this._kernel?.connection;
-    return this.variant === 'marimo' && connection
-      ? MarimoReactive.for(connection)
-      : undefined;
+    return connection ? reactiveGraph(this.variant, connection) : undefined;
   }
 
   private async _execute(
@@ -629,7 +633,7 @@ export class CellAdapter {
 
 export namespace CellAdapter {
   export type ICellAdapterOptions = {
-    /** `marimo` makes the cell reactive on its kernel; defaults to the kernel's variant. */
+    /** A registered variant makes the cell reactive on its kernel; defaults to the kernel's variant. */
     variant?: JupyterVariant;
     id: string;
     type: 'code' | 'markdown' | 'raw';

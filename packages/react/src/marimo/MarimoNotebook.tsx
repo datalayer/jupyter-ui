@@ -21,13 +21,17 @@ import type { Kernel } from '../jupyter/kernel/Kernel';
 import { kernelPort } from './kernelPort';
 import type { MarimoMountOptions } from './bundle/index';
 
-import './bundle/marimo.css';
-
-/** The bundle, loaded once, on first use. */
+/**
+ * The bundle and its stylesheet, loaded once, when the first notebook
+ * mounts: importing this module loads neither.
+ */
 let runtime: Promise<typeof import('./bundle/index')> | undefined;
 
 function loadRuntime() {
-  runtime ??= import('./bundle/index');
+  runtime ??= Promise.all([
+    import('./bundle/index'),
+    import('./bundle/marimo.css'),
+  ]).then(([bundle]) => bundle);
   return runtime;
 }
 

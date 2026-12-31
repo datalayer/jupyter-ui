@@ -6,8 +6,13 @@
 
 import type { Cell } from '@jupyterlab/cells';
 import { CommandRegistry } from '@lumino/commands';
-import { MarimoReactive } from '../../jupyter/marimo/reactive';
-import { DEFAULT_VARIANT, type JupyterVariant } from '../../jupyter/variant';
+import {
+  DEFAULT_VARIANT,
+  isReactiveVariant,
+  reactiveGraph,
+  type IReactiveGraph,
+  type JupyterVariant,
+} from '../../jupyter/variant';
 import {
   NotebookPanel,
   NotebookActions,
@@ -44,7 +49,7 @@ export class NotebookAdapter {
     this._notebook = panel.content;
     this._context = context;
     this._variant = variant;
-    if (variant === 'marimo') {
+    if (isReactiveVariant(variant)) {
       NotebookActions.executed.connect(this.onExecuted, this);
     }
   }
@@ -55,7 +60,7 @@ export class NotebookAdapter {
   }
 
   /**
-   * Marimo: a cell ran, so the cells that depend on it run too.
+   * A reactive variant: a cell ran, so the cells that depend on it run too.
    *
    * Every code cell is registered in the kernel's reactive graph under its
    * model id (only those whose source changed are sent again), each with a
@@ -76,14 +81,14 @@ export class NotebookAdapter {
     if (!connection) {
       return;
     }
-    const reactive = MarimoReactive.for(connection);
-    if (reactive.reacting) {
+    const reactive = reactiveGraph(this._variant, connection);
+    if (!reactive || reactive.reacting) {
       return;
     }
     void this.react(reactive, cell.model.sharedModel.getId());
   }
 
-  private async react(reactive: MarimoReactive, cellId: string): Promise<void> {
+  private async react(reactive: IReactiveGraph, cellId: string): Promise<void> {
     const present = new Set<string>();
     for (const widget of this._notebook.widgets) {
       if (widget.model.type !== 'code') {

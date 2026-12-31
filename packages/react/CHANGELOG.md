@@ -4,6 +4,27 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
+## Unreleased
+
+### Changed
+
+- Marimo is opt-in, in one entry point: `@datalayer/jupyter-react/marimo`. No other entry point imports it, so an application that does not ask for it bundles no Marimo code and shows no Marimo text. Before, every entry point with a kernel carried the reactive graph (13.6 kB of source, its kernel helper included).
+- `variant="marimo"` must be registered: call `registerMarimoVariant()` from `@datalayer/jupyter-react/marimo` once before rendering. A variant that is not registered is refused with an error when the `Kernel`, `Cell`, `Output` or `Notebook` is made.
+- The components know variants through a registry: `registerVariant(name, { reactive })`, `registeredVariants`, `assertVariant`, `reactiveGraph`, `IReactiveGraph`. `JupyterVariant` is `'jupyter'` or a registered name.
+- `kernel.marimo` is gone: `kernel.reactive` is the variant's graph (`IReactiveGraph`), and `MarimoReactive.for(connection)` the Marimo one with `plan` and `graph`.
+- `MarimoReactive`, `MarimoGraph`, `MarimoRegistration`, `KERNEL_HELPER_SOURCE`, `HELPER_NAME` and `ANSWER_MARKER` are exported by `@datalayer/jupyter-react/marimo` only, no longer by the package root.
+- `KernelIndicator` shows the `Variant` row of its details only for a variant other than `jupyter`.
+- `MarimoNotebook` loads Marimo's stylesheet with its runtime bundle, when the first one mounts: importing the entry point loads neither.
+- What building the Marimo runtime bundle needs (`@marimo-team/frontend` and six more development dependencies) is in `packages/react/marimo/package.json`, installed by `npm run build:marimo` only. A plain `npm install` of the repository no longer installs it.
+
+### Fixed
+
+- `sideEffects` names the stylesheets under `lib/` and the Marimo runtime bundle, so a bundler keeps them when they are imported.
+
+### Removed
+
+- The Marimo stub of `@datalayer/jupyter-embed`'s build: the embed no longer reaches Marimo.
+
 ## 2.0.35
 
 ### Fixed

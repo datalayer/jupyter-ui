@@ -35,8 +35,7 @@ const meta: Meta<typeof KernelIndicator> = {
       options: STATES,
     },
     variant: {
-      control: 'radio',
-      options: ['jupyter', 'marimo'],
+      control: 'text',
     },
     bordered: {
       control: 'boolean',

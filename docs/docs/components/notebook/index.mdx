@@ -91,29 +91,9 @@ function NotebookLiteExample() {
   );
 }
 
-## Reactive, with Marimo
+## Reactive notebook
 
-`variant="marimo"` makes the notebook reactive the way a [Marimo](https://marimo.io) notebook is. Running a cell registers every code cell's source in Marimo's dataflow graph — kept in the kernel and asked over the Jupyter protocol — then runs the cells that depend on what the cell defined, in dependency order. The notebook format, the kernel and the transport do not change; the kernel needs `marimo` installed.
-
-```jsx
-<Notebook
-  nbformat={nbformat}
-  id="notebook-marimo"
-  kernel={defaultKernel}
-  serviceManager={serviceManager}
-  variant="marimo"
-/>
-```
-
-## Marimo's own notebook
-
-`MarimoNotebook` shows marimo's own frontend, its kernel hosted inside a Jupyter kernel. It is imported from its own entry point, `@datalayer/jupyter-react/marimo`, so that apps which do not show it never bundle marimo's frontend (about 26 MB, loaded on demand):
-
-```jsx
-import { MarimoNotebook } from '@datalayer/jupyter-react/marimo';
-
-<MarimoNotebook kernel={defaultKernel} />
-```
+`variant` names a reactive variant: running a cell then runs the cells that depend on what it defined, in dependency order. The notebook format, the kernel and the transport do not change. `jupyter` is the default; another variant is registered by the application before rendering, and one nobody registered is refused. The optional [Marimo](/components/marimo) entry point brings one.
 
 ## CodeMirror extensions
 

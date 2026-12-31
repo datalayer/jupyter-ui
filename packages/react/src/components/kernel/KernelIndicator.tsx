@@ -125,7 +125,7 @@ export type KernelIndicatorProps = {
   /** Kernel identity supplied by status-only integrations without a connection. */
   kernelId?: string;
   kernelName?: string;
-  /** The kernel's notebook semantics; `marimo` is shown beside the label. */
+  /** The kernel's notebook semantics; shown beside the label and in the details when it is not `jupyter`. */
   variant?: JupyterVariant;
   /** Server details supplied by status-only integrations. */
   serverUrl?: string;
@@ -448,7 +448,9 @@ export const KernelIndicator = ({
 
   const runtimeDetails: Array<{ label: string; value: string }> = [
     { label: 'State', value: meta.state },
-    { label: 'Variant', value: variant ?? 'jupyter' },
+    ...(variant && variant !== 'jupyter'
+      ? [{ label: 'Variant', value: variant }]
+      : []),
     { label: 'Connection', value: connectionStatus ?? 'unknown' },
     { label: 'Status', value: status ?? 'unknown' },
   ];

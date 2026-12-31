@@ -285,7 +285,7 @@ function generateInlineProviderSettings(
  * Base notebook component properties
  */
 export interface INotebookBaseProps {
-  /** `marimo` makes the notebook reactive; `jupyter` by default. */
+  /** A registered variant makes the notebook reactive; `jupyter` by default. */
   variant?: JupyterVariant;
   /**
    * Custom command registry.

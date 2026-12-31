@@ -87,9 +87,10 @@ export interface INotebookProps {
    */
   readonly?: boolean;
   /**
-   * `marimo` makes the notebook reactive: running a cell re-runs the cells
-   * that depend on what it defines, in dependency order, through Marimo's
-   * own dataflow graph kept in the kernel. `jupyter` by default.
+   * A registered variant (see `registerVariant`) makes the notebook
+   * reactive: running a cell re-runs the cells that depend on what it
+   * defines, in dependency order, through the variant's dataflow graph kept
+   * in the kernel. `jupyter` by default.
    */
   variant?: JupyterVariant;
   /**

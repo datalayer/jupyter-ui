@@ -20,6 +20,7 @@ import { INotebookContent } from '@jupyterlab/nbformat';
 import { Box, DatalayerThemeProvider } from '@datalayer/primer-addons';
 import { JupyterReactTheme } from '../theme/JupyterReactTheme';
 import { useJupyter } from '../jupyter';
+import { registerMarimoVariant } from '../marimo';
 import {
   CellSidebarExtension,
   CellSidebarButton,
@@ -30,6 +31,9 @@ import { CellToolbarExtension } from './extensions';
 import { useExampleThemeSettings } from './themeStore';
 
 import NBFORMAT from './notebooks/MarimoExample.ipynb.json';
+
+// The variant is opt-in: nothing registers it but this.
+registerMarimoVariant();
 
 const MarimoReactiveNotebookExample = () => {
   const { serviceManager, defaultKernel } = useJupyter({

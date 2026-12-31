@@ -10,9 +10,9 @@
  * in `src/marimo/bundle/` (for the dev servers and the examples' bundlers)
  * and in `lib/marimo/bundle/` when `lib/` exists (what the package ships),
  * it writes an `index.js` that fails, saying how to build the bundle, and an
- * empty `marimo.css`: `@datalayer/jupyter-react/marimo` then resolves, and a
- * marimo notebook opened fails with that message. A built bundle is never
- * overwritten.
+ * empty `marimo.css`: `@datalayer/jupyter-react/marimo` then resolves (its
+ * reactive variant needs no bundle), and a `MarimoNotebook` opened fails
+ * with that message. A built bundle is never overwritten.
  *
  *   node marimo/standins.mjs
  */
@@ -25,7 +25,7 @@ const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const INDEX = `/* A stand-in: the marimo runtime bundle is not built (marimo/standins.mjs). */
 throw new Error(
-  'The marimo runtime bundle is not built: run \`npm run build:marimo\` in packages/react.'
+  'MarimoNotebook needs the Marimo runtime bundle, which this build of @datalayer/jupyter-react leaves out: build the package from the jupyter-ui repository with \`npm run build:lib:marimo\` in packages/react.'
 );
 `;
 const CSS = '/* A stand-in: the marimo runtime bundle is not built (marimo/standins.mjs). */\n';
