@@ -12,6 +12,7 @@
  */
 
 import { LoroDoc } from 'loro-crdt';
+import { writeMeta } from '@datalayer/loro-sync';
 import { NotebookModel, type NotebookJSON } from '@datalayer/nbmodel';
 
 const SYNC_REQUEST = 0x01;
@@ -45,9 +46,14 @@ export function resetRooms(): void {
   opened.length = 0;
 }
 
-/** What a room holds before anyone joins it. */
+/**
+ * What a room holds before anyone joins it. The server writes the room's
+ * `meta` when it creates it, as here: a room without it is told its kind by
+ * the first peer that may write, an update no opening of a real room sends.
+ */
 export function seedRoom(id: string, notebook: Partial<NotebookJSON>): LoroDoc {
   const doc = new LoroDoc();
+  writeMeta(doc, 'notebook');
   const model = NotebookModel.fromJSON(doc, notebook);
   model.setState('document_id', id);
   model.dispose();

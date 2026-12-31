@@ -333,16 +333,25 @@ describe('the Loro collaboration provider', () => {
     const elapsed = performance.now() - start;
     const stats = provider.roomProvider!.room!.stats;
     expect(sharedModel.cells).toHaveLength(1000);
-    // The sync request, the presence request and the presence: the same for any number of cells.
-    expect(stats.framesSent).toBeLessThanOrEqual(4);
+    // The sync request, the presence request and the presence: the same for
+    // any number of cells, and nothing written to the room by opening it.
+    expect(stats.framesSent).toBe(3);
+    expect(stats.updatesSent).toBe(0);
     expect(stats.snapshotsReceived).toBe(1);
     expect(stats.updatesReceived).toBe(0);
     expect(changes).toBeLessThanOrEqual(4);
     const before = stats.framesSent;
+    const bytesBefore = stats.bytesSent;
     const received = stats.framesReceived;
     sharedModel.cells[500].updateSource(0, 0, '#');
     await until(() => provider.roomProvider!.room!.stats.framesSent > before);
-    expect(provider.roomProvider!.room!.stats.framesSent - before).toBe(1);
+    const after = provider.roomProvider!.room!.stats;
+    // One edit is one update. loro-sync 2.4.0 and later then ask the server,
+    // in a 5-byte frame, to confirm it holds the edit (`room.pending`): one
+    // request at a time, whatever the number of edits.
+    expect(after.updatesSent).toBe(1);
+    expect(after.framesSent - before).toBeLessThanOrEqual(2);
+    expect(after.bytesSent - bytesBefore).toBeLessThan(200);
     // eslint-disable-next-line no-console
     console.log(
       `[bench] LoroCollaborationProvider: 1000 cells open in ${elapsed.toFixed(1)} ms, ${before} frames sent, ${received} received, ${changes} change(s) told`
