@@ -27,6 +27,15 @@ export interface IDatalayerRoomOptions {
   fetch?: typeof fetch;
 }
 
+/** A URL without the slashes it ends with, read in one pass. */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url.charCodeAt(end - 1) === 47) {
+    end--;
+  }
+  return url.slice(0, end);
+}
+
 /**
  * The room of a notebook of the Datalayer cloud
  *
@@ -41,7 +50,7 @@ export function datalayerRoom(
 ): LoroRoomResolver {
   const request = options.fetch ?? ((url, init) => fetch(url, init));
   return ({ documentId }) => {
-    const doorUrl = `${options.runUrl.replace(/\/+$/, '')}${DATALAYER_NOTEBOOK_DOOR_PATH}/${encodeURIComponent(documentId)}`;
+    const doorUrl = `${withoutTrailingSlashes(options.runUrl)}${DATALAYER_NOTEBOOK_DOOR_PATH}/${encodeURIComponent(documentId)}`;
     return doorRoom({
       doorUrl,
       id: documentId,

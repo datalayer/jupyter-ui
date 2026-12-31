@@ -148,7 +148,7 @@ jobs:
           if python -m zipfile -l dist-py/*.whl | grep -E 'etc/jupyter|share/jupyter|jupyter_react/static'; then exit 1; fi
           python -m pip install "$(ls dist-py/*.whl)[test]"
           jupyter-react --help
-          (cd packages/react && python -m pytest jupyter_react/tests/test_serve.py)
+          (cd packages/react && python -m pytest jupyter_react/tests)
       - name: Check the installed command serves its bundled interface
         run: |
           set -euo pipefail
