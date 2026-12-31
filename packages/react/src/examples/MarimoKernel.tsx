@@ -20,7 +20,12 @@ import { Box, DatalayerThemeProvider } from '@datalayer/primer-addons';
 import { JupyterReactTheme } from '../theme';
 import { useJupyter } from '../jupyter';
 import { Kernel } from '../jupyter/kernel/Kernel';
-import type { MarimoGraph } from '../jupyter/marimo/reactive';
+import {
+  MARIMO_VARIANT,
+  MarimoReactive,
+  registerMarimoVariant,
+  type MarimoGraph,
+} from '../marimo';
 import { KernelIndicator } from '../components/kernel/KernelIndicator';
 import { Cell } from '../components/cell/Cell';
 import { useExampleThemeSettings } from './themeStore';
@@ -30,6 +35,9 @@ const CELLS: Array<{ id: string; source: string }> = [
   { id: 'marimo-kernel-b', source: 'b = a + 1\nb' },
   { id: 'marimo-kernel-c', source: 'c = a * b\nc' },
 ];
+
+// The variant is opt-in: nothing registers it but this.
+registerMarimoVariant();
 
 const MarimoKernelExample = () => {
   const { serviceManager, kernelManager } = useJupyter();
@@ -48,13 +56,16 @@ const MarimoKernelExample = () => {
       kernelSpecName: 'python',
       kernelspecsManager: serviceManager.kernelspecs,
       sessionManager: serviceManager.sessions,
-      variant: 'marimo',
+      variant: MARIMO_VARIANT,
     });
     void marimoKernel.ready.then(() => setKernel(marimoKernel));
   }, [serviceManager, kernelManager, kernel]);
 
   const showGraph = () => {
-    void kernel?.marimo?.graph().then(setGraph);
+    const connection = kernel?.connection;
+    if (connection) {
+      void MarimoReactive.for(connection).graph().then(setGraph);
+    }
   };
 
   return (

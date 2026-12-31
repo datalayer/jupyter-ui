@@ -7,7 +7,8 @@
 /**
  * The notebooks plugin's commands: find, open, create, save, close, and the
  * notebook tools of `@datalayer/jupyter-react/tools`, each the command of its
- * operation, run on the open notebook through the notebook store.
+ * operation, run on the open notebook through the notebook store. On an
+ * example, which is read-only, only the tools that read run.
  *
  * Apart from the plugin so they can be registered, and tested, without a page.
  *
@@ -28,6 +29,7 @@ import {
   openAdapter,
   openExample,
   openNotebook,
+  readOnlyReason,
   saveOpenNotebook,
   whenOpenNotebookReady,
 } from './store';
@@ -180,6 +182,13 @@ export function registerNotebookCommands(
             throw new Error(`No notebook operation '${definition.operation}'.`);
           }
           const id = await openNotebookId();
+          // An example is read-only: its cells are read, never written or run.
+          const readOnly = readOnlyReason();
+          if (readOnly && !definition.tags?.includes('read')) {
+            throw new Error(
+              `${readOnly} Make one with notebooks_open_example, then work on the copy.`
+            );
+          }
           return operation.execute(argument ?? {}, {
             executor: new DefaultExecutor(
               id,

@@ -1,0 +1,21 @@
+{
+  "name": "@datalayer/jupyter-react-marimo-build",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What building the Marimo runtime bundle of @datalayer/jupyter-react needs. Not a workspace: installed by `npm run build:marimo` in packages/react, never by a plain install of the repository or of the package.",
+  "license": "MIT",
+  "devDependencies": {
+    "@marimo-team/frontend": "^0.25.0",
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "esbuild": "^0.25.0",
+    "openapi-fetch": "0.9.7",
+    "react-responsive-carousel": "^3.2.23",
+    "string-dedent": "^3.0.2",
+    "vega": "^6.4.0"
+  },
+  "overrides": {
+    "@marimo-team/marimo-api": "file:../marimo-packages/marimo-api",
+    "@marimo-team/smart-cells": "file:../marimo-packages/smart-cells",
+    "@marimo-team/llm-info": "file:../marimo-packages/llm-info"
+  }
+}

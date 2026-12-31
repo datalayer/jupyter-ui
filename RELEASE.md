@@ -38,7 +38,7 @@ publishing (OIDC): no token is stored in the repository.
 The workflow builds the repository as CI does (`npm install`, `npm run build`),
 packs the npm packages
 with `npm pack`, and builds each Python package (sdist
-and wheel) with `python -m build`, which builds the interface of `jupyter-react serve`
+and wheel) with `python -m build`, which builds the interface of `jupyter-react server`
 into the wheel.
 
 **A package whose exact version is already published is skipped,** so a

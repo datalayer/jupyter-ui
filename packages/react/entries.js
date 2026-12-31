@@ -46,7 +46,8 @@ const ENTRY =
 // './src/examples/NotebookCellSidebar';
 // './src/examples/NotebookCellToolbar';
 // './src/examples/NotebookColormode';
-// './src/examples/NotebookCollaborative';
+// './src/examples/NotebookCollaborationLoro';
+// './src/examples/NotebookCollaborationYjs';
 // './src/examples/NotebookExtension';
 // './src/examples/NotebookKernel';
 // './src/examples/NotebookKernelChange';

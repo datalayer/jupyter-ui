@@ -7,7 +7,8 @@
 /**
  * The served directory's notebooks, and the examples that come with the
  * command: as two sections of cards on the page with none open, as two
- * groups in the sidebar. An example opens as a copy in the directory.
+ * groups in the sidebar. An example opens as it ships, read-only: Make a
+ * copy, there, writes a copy in the directory to edit and run.
  *
  * @module plugin/NotebooksList
  */
@@ -29,16 +30,17 @@ import {
   BookIcon,
   FileIcon,
   LightBulbIcon,
+  LockIcon,
   PlusIcon,
   SyncIcon,
 } from '@primer/octicons-react';
 import {
   createNotebook,
+  EXAMPLE_FOLDER,
   loadNotebooks,
-  openExample,
   openNotebook,
-  notebooksStore,
   useNotebooksState,
+  viewExample,
   type NotebookEntry,
 } from './store';
 
@@ -55,13 +57,9 @@ const open = (path: string): void => {
   void openNotebook(path).catch(() => undefined);
 };
 
-/** Open a copy of an example; a failure is said by the page, from the store. */
-const openCopy = (name: string): void => {
-  void openExample(name).catch(error =>
-    notebooksStore.setState({
-      openError: String((error as Error).message ?? error),
-    })
-  );
+/** Open an example, read-only; a failure is said by the page, from the store. */
+const openReadOnly = (name: string): void => {
+  void viewExample(name).catch(() => undefined);
 };
 
 /** Press on Enter or Space, as a button does. */
@@ -96,14 +94,14 @@ const CARDS = {
   gap: 3,
 } as const;
 
-/** One example as a card: its title, file name and cells; a press opens a copy of it. */
+/** One example as a card: its title, file name and cells; a press opens it, read-only. */
 const ExampleCard = ({ entry }: { entry: NotebookEntry }): JSX.Element => (
   <Card
     role="button"
     tabIndex={0}
-    aria-label={`Open a copy of the example ${entry.title ?? entry.name}`}
-    onClick={() => openCopy(entry.path)}
-    onKeyDown={pressed(() => openCopy(entry.path))}
+    aria-label={`Open the example ${entry.title ?? entry.name}, read-only`}
+    onClick={() => openReadOnly(entry.path)}
+    onKeyDown={pressed(() => openReadOnly(entry.path))}
     interactive
     border
     shadow="none"
@@ -133,9 +131,18 @@ const ExampleCard = ({ entry }: { entry: NotebookEntry }): JSX.Element => (
     <Text sx={{ fontSize: 1, color: 'fg.muted', overflowWrap: 'anywhere' }}>
       {entry.name}
     </Text>
-    <Text sx={{ fontSize: 0, color: 'fg.muted', mt: 1 }}>
+    <Text
+      sx={{
+        fontSize: 0,
+        color: 'fg.muted',
+        mt: 1,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+      }}
+    >
       {entry.cells === null ? '' : `${entry.cells} cells · `}
-      opens a copy in this directory
+      <LockIcon size={12} /> read-only: make a copy to edit
     </Text>
   </Card>
 );
@@ -278,7 +285,7 @@ const EmptyDirectory = ({
     </Text>
     <Text sx={{ fontSize: 1, color: 'fg.muted', maxWidth: 560 }}>
       {examples > 0
-        ? 'Start from an example below: a copy of it is written here, so its code runs beside your files. Or start an empty one.'
+        ? 'Start from an example below: open one to read it, then Make a copy writes it here, so its code runs beside your files. Or start an empty one.'
         : 'Start an empty one: it is written here, so its code runs beside your files.'}
     </Text>
     <Button leadingVisual={PlusIcon} onClick={onNew}>
@@ -376,7 +383,7 @@ export const NotebooksList = (): JSX.Element => {
         <>
           <SectionHeading
             title="Examples"
-            lead="They come with jupyter-react. Opening one writes a copy in this directory, under a free name: the example stays as it is."
+            lead="They come with jupyter-react. One opens read-only: Make a copy writes it in this directory, under a free name, to edit and run."
           />
           <Box sx={CARDS}>
             {examples.map(entry => (
@@ -459,9 +466,24 @@ export const NotebooksSidebar = (): JSX.Element => {
               size="small"
               alignContent="start"
               leadingVisual={LightBulbIcon}
-              onClick={() => openCopy(entry.path)}
-              title={`${entry.name}: opens a copy in this directory`}
-              sx={LINE}
+              aria-current={
+                `${EXAMPLE_FOLDER}/${entry.path}` === opened
+                  ? 'page'
+                  : undefined
+              }
+              onClick={() => openReadOnly(entry.path)}
+              title={`${entry.name}: opens read-only`}
+              sx={{
+                fontWeight:
+                  `${EXAMPLE_FOLDER}/${entry.path}` === opened
+                    ? 'bold'
+                    : 'normal',
+                bg:
+                  `${EXAMPLE_FOLDER}/${entry.path}` === opened
+                    ? 'accent.subtle'
+                    : undefined,
+                ...LINE,
+              }}
               block
             >
               {entry.title ?? entry.name}

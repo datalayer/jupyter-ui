@@ -12,7 +12,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { YNotebook } from '@jupyter/ydoc';
+import type { ISharedNotebook } from '@jupyter/ydoc';
 import {
   ICollaborationProvider,
   CollaborationStatus,
@@ -46,7 +46,7 @@ export interface ICollaborationContext {
    * Connect to collaboration service
    */
   connect: (
-    sharedModel: YNotebook,
+    sharedModel: ISharedNotebook,
     documentId: string,
     options?: Record<string, any>
   ) => Promise<void>;
@@ -137,7 +137,7 @@ export function CollaborationProvider({
   }, [provider]);
 
   const connect = async (
-    sharedModel: YNotebook,
+    sharedModel: ISharedNotebook,
     documentId: string,
     options?: Record<string, any>
   ): Promise<void> => {

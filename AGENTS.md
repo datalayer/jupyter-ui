@@ -45,12 +45,20 @@ Run `npm run check:fix` after changes.
   public demo token
   `60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6`, which
   `packages/react/public/index-local.html` also carries.
-- **Collaboration:** the dev config already sets `c.LabApp.collaborative = True`.
-  It needs `pip install jupyter-collaboration`; then open http://localhost:3208/
-  in two windows. In code:
+- **Collaboration:** Loro is the default backend, Yjs is selectable. Loro needs
+  `pip install jupyter-server-nbmodel` (its default backend is Loro); Yjs needs
+  `pip install jupyter-collaboration` (the dev config already sets
+  `c.LabApp.collaborative = True`) and, with `jupyter-server-nbmodel`,
+  `--Extension.collaboration_backend=yjs`. The examples
+  `NotebookCollaborationLoro` and `NotebookCollaborationYjs` show two people in
+  one notebook. In code:
 
   ```tsx
-  const provider = new JupyterCollaborationProvider();
+  const provider = createCollaborationProvider({ path: 'notebook.ipynb' }); // Loro
+  const provider = createCollaborationProvider({
+    backend: 'yjs',
+    path: 'notebook.ipynb',
+  });
   <Notebook collaborationProvider={provider} path="notebook.ipynb" />;
   ```
 

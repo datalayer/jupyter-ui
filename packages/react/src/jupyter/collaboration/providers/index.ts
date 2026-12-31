@@ -6,3 +6,6 @@
 
 export * from './JupyterCollaborationProvider';
 export * from './NoOpCollaborationProvider';
+export * from './LoroCollaborationProvider';
+export * from './datalayerRoom';
+export * from './createCollaborationProvider';

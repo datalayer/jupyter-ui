@@ -5,11 +5,6 @@
  */
 
 import { PageConfig } from '@jupyterlab/coreutils';
-import {
-  DEFAULT_JUPYTER_SERVER_URL,
-  DEFAULT_JUPYTER_SERVER_TOKEN,
-  DEFAULT_API_KERNEL_PREFIX_URL,
-} from './JupyterDefaults';
 import { Lite } from './lite';
 
 export type JupyterProps = {
@@ -22,6 +17,9 @@ export type JupyterProps = {
 
 /**
  * Type definition for the Jupyter Configuration.
+ *
+ * `jupyterServerUrl` is empty when no Jupyter server is named, by a prop or by
+ * the page: there is no hosted default, and nothing is called then.
  */
 export type IJupyterConfig = {
   jupyterServerUrl: string;
@@ -101,9 +99,9 @@ export const ensureJupyterConfig = (): IJupyterConfig => {
   config = {
     // Read, never written. Whoever set `baseUrl` — a JupyterLite server, a
     // host application, JupyterLab itself — is the authority on it.
-    jupyterServerUrl: baseUrl || DEFAULT_JUPYTER_SERVER_URL,
-    jupyterServerToken:
-      PageConfig.getOption('token') || DEFAULT_JUPYTER_SERVER_TOKEN,
+    // Empty when the page names none: there is no hosted default.
+    jupyterServerUrl: baseUrl || '',
+    jupyterServerToken: PageConfig.getOption('token') || '',
     insideJupyterLab: isServedByJupyterLab(),
     insideJupyterHub: PageConfig.getOption('hubHost') !== '',
   };
@@ -182,47 +180,41 @@ export const loadJupyterConfig = (
   }
   */
   config = {
-    jupyterServerUrl: jupyterServerUrl ?? DEFAULT_JUPYTER_SERVER_URL,
-    jupyterServerToken: jupyterServerToken ?? DEFAULT_JUPYTER_SERVER_TOKEN,
+    jupyterServerUrl: '',
+    jupyterServerToken: '',
     insideJupyterLab: false,
     insideJupyterHub: false,
   };
   // JupyterLab
   const jupyterConfigData = document.getElementById('jupyter-config-data');
   let jupyterConfig = undefined;
-  if (jupyterConfigData) {
-    jupyterConfig = JSON.parse(jupyterConfigData.textContent || '');
+  if (jupyterConfigData?.textContent?.trim()) {
+    jupyterConfig = JSON.parse(jupyterConfigData.textContent);
     config.insideJupyterLab = jupyterConfig.appName === 'JupyterLab';
   }
   // Hub related information ('hubHost' 'hubPrefix' 'hubUser' ,'hubServerName').
   config.insideJupyterHub = PageConfig.getOption('hubHost') !== '';
-  // Look for a Jupyter config...
-  if (jupyterConfig) {
-    setJupyterServerUrl(
-      jupyterServerUrl ??
-        jupyterConfig.baseUrl ??
-        location.protocol + '//' + location.host + jupyterConfig.baseUrl
-    );
-    setJupyterServerToken(jupyterServerToken ?? jupyterConfig.token ?? '');
-  } else {
-    // No Jupyter config, rely on location...
-    setJupyterServerUrl(
-      jupyterServerUrl ??
-        config.jupyterServerUrl ??
-        location.protocol + '//' + location.host + DEFAULT_API_KERNEL_PREFIX_URL
-    );
-    setJupyterServerToken(
-      jupyterServerToken ?? config.jupyterServerToken ?? ''
-    );
+  // The server is the one the caller names, else the one the page names.
+  // There is no other: with neither, the URL stays empty and `PageConfig` is
+  // left as it was found.
+  const serverUrl = jupyterServerUrl ?? jupyterConfig?.baseUrl ?? '';
+  if (serverUrl) {
+    setJupyterServerUrl(serverUrl);
+    setJupyterServerToken(jupyterServerToken ?? jupyterConfig?.token ?? '');
   }
   if (lite) {
     setJupyterServerUrl(location.protocol + '//' + location.host);
   }
   if (!config.insideJupyterLab && !lite) {
     // If not inside JupyterLab and not lite, mimick JupyterLab behavior...
-    PageConfig.setOption('baseUrl', getJupyterServerUrl());
-    PageConfig.setOption('wsUrl', getJupyterServerUrl().replace(/^http/, 'ws'));
-    PageConfig.setOption('token', getJupyterServerToken());
+    if (serverUrl) {
+      PageConfig.setOption('baseUrl', getJupyterServerUrl());
+      PageConfig.setOption(
+        'wsUrl',
+        getJupyterServerUrl().replace(/^http/, 'ws')
+      );
+      PageConfig.setOption('token', getJupyterServerToken());
+    }
     PageConfig.setOption('collaborative', String(collaborative));
     PageConfig.setOption('disableRTC', String(!collaborative));
     PageConfig.setOption('terminalsAvailable', String(terminals));

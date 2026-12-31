@@ -5,13 +5,13 @@
  */
 
 /**
- * The interface of `jupyter-react serve`, built into the Python wheel.
+ * The interface of `jupyter-react server`, built into the Python wheel.
  *
  * The output lands under `share/datalayer/reactor/apps/jupyter-react`, which
  * is what the command serves and what `hatch` packages.
  * `__JUPYTER_REACT_BACKEND_URL__` is empty: the page and the API share an
  * origin. In development the API is proxied to the command's default port,
- * where `jupyter-react serve --no-open` runs beside `npm run dev`.
+ * where `jupyter-react server --no-open` runs beside `npm run dev`.
  *
  * The rest is what Datalayer Decks' interface needs for the same stack
  * (Reactor, Primer, JupyterLab, agent-runtimes), and is explained there.
@@ -55,7 +55,7 @@ const checkout = (relative: string): string | undefined => {
 const primerAddons = checkout('../../../../../primer/addons');
 const reactor = checkout('../../../../../datalayer/reactor/src');
 
-/** Where `jupyter-react serve --no-open` runs beside `npm run dev`. */
+/** Where `jupyter-react server --no-open` runs beside `npm run dev`. */
 const DEV_HOST = process.env.JUPYTER_REACT_DEV_HOST ?? 'http://127.0.0.1:8796';
 
 export default defineConfig({

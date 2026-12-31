@@ -4,7 +4,7 @@
 
 """Jupyter React: the `jupyter-react` command and its host.
 
-The package installs a command (`jupyter-react serve`), and nothing into
+The package installs a command (`jupyter-react server`), and nothing into
 Jupyter: no server extension and no JupyterLab extension.
 """
 

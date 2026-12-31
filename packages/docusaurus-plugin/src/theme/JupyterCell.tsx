@@ -17,19 +17,18 @@ type JupyterModules = {
   JupyterReactTheme: React.ComponentType<{ children: React.ReactNode }>;
   Cell: React.ComponentType<{ source: string; kernel?: any }>;
   useJupyter: (props: {
-    jupyterServerUrl: string;
-    jupyterServerToken: string;
+    jupyterServerUrl?: string;
+    jupyterServerToken?: string;
+    lite?: boolean;
     startDefaultKernel: boolean;
   }) => { defaultKernel?: any; kernelIsLoading: boolean };
 };
 
 // Inner component that loads and renders the Jupyter cell
 const JupyterCellInner = (props: JupyterCellProps) => {
-  const {
-    jupyterServerUrl = 'https://core1.datalayer.run/api/jupyter-server',
-    jupyterServerToken = '60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6',
-    source = '',
-  } = props;
+  // No hosted server: the cell runs on the Jupyter server the page names, and
+  // on Pyodide, in the browser, when it names none.
+  const { jupyterServerUrl, jupyterServerToken, source = '' } = props;
 
   const [modules, setModules] = useState<JupyterModules | null>(null);
   const loadedRef = useRef(false);
@@ -104,8 +103,8 @@ const JupyterCellContent = ({
   source,
 }: {
   modules: JupyterModules;
-  jupyterServerUrl: string;
-  jupyterServerToken: string;
+  jupyterServerUrl?: string;
+  jupyterServerToken?: string;
   source: string;
 }) => {
   const { Cell, useJupyter } = modules;
@@ -113,11 +112,11 @@ const JupyterCellContent = ({
   const kernelRef = useRef<any>(null);
   const readyPromiseRef = useRef<Promise<void> | null>(null);
 
-  const { defaultKernel, kernelIsLoading } = useJupyter({
-    jupyterServerUrl,
-    jupyterServerToken,
-    startDefaultKernel: true,
-  });
+  const { defaultKernel, kernelIsLoading } = useJupyter(
+    jupyterServerUrl
+      ? { jupyterServerUrl, jupyterServerToken, startDefaultKernel: true }
+      : { lite: true, startDefaultKernel: true },
+  );
 
   // Wait for kernel to be truly ready before rendering Cell
   // Use refs to ensure we only set up the kernel once

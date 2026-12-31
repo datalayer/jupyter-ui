@@ -115,22 +115,6 @@ export const ensureJupyterAuth = async (
   }
 };
 
-/*
- *
- */
-export const createServerSettings = (
-  jupyterServerUrl: string,
-  jupyterServerToken: string
-) => {
-  return ServerConnection.makeSettings({
-    baseUrl: jupyterServerUrl,
-    wsUrl: jupyterServerUrl.replace(/^http/, 'ws'),
-    token: jupyterServerToken,
-    appendToken: true,
-    init: {
-      mode: 'cors',
-      credentials: 'include',
-      cache: 'no-store',
-    },
-  });
-};
+// Lives beside the service managers it is for, so that they can be loaded
+// without the rest of the package.
+export { createServerSettings } from '../jupyter/services/ServiceManagerConfigured';

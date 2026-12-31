@@ -33,6 +33,8 @@ const esModules = [
   'vscode\\-ws\\-jsonrpc',
   'y\\-protocols',
   'y\\-websocket',
+  // Its browser entry, which jsdom resolves, is ESM.
+  'yaml',
   'yjs',
 ].join('|');
 
@@ -64,6 +66,28 @@ const reactorLib = (() => {
     dir = parent;
   }
 })();
+
+/*
+ * In a checkout that has loro-sync or nbmodel beside this repository and not
+ * built, their entries are read from their sources.
+ */
+const loroSync = path.resolve(__dirname, '../../../../loro/sync');
+const loroSyncSources =
+  fs.existsSync(path.join(loroSync, 'src/jupyter/index.ts')) &&
+  !fs.existsSync(path.join(loroSync, 'lib/jupyter/index.js'))
+    ? {
+        '^@datalayer/loro-sync/jupyter$': `${loroSync}/src/jupyter/index.ts`,
+      }
+    : {};
+const nbmodel = path.resolve(__dirname, '../../../nbmodel');
+const nbmodelSources =
+  fs.existsSync(path.join(nbmodel, 'src/index.ts')) &&
+  !fs.existsSync(path.join(nbmodel, 'lib/index.js'))
+    ? {
+        '^@datalayer/nbmodel$': `${nbmodel}/src/index.ts`,
+        '^@datalayer/nbmodel/jupyter$': `${nbmodel}/src/jupyter/index.ts`,
+      }
+    : {};
 
 module.exports = {
   testEnvironment: 'node',
@@ -99,6 +123,11 @@ module.exports = {
   setupFiles: ['<rootDir>/jest.setup.js'],
   // Stylesheets and binary assets are not what any of these tests are about.
   moduleNameMapper: {
+    ...loroSyncSources,
+    ...nbmodelSources,
+    // The browser build of loro-crdt, which jsdom resolves, is an ES module
+    // that loads its wasm: the Node build is the same library.
+    '^loro-crdt$': require.resolve('loro-crdt/nodejs/index.js'),
     '^@datalayer/reactor/tools$': path.join(reactorLib, 'tools', 'index.js'),
     '^@datalayer/reactor$': path.join(reactorLib, 'index.js'),
     '\\.(css|less|sass|scss)$': 'identity-obj-proxy',

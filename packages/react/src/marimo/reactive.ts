@@ -29,13 +29,18 @@
  * The kernel-side helper source is the one `code-sandboxes` ships
  * (`code_sandboxes/marimo_reactive.py`), verbatim; keep the two identical.
  *
- * @module jupyter/marimo/reactive
+ * @module marimo/reactive
  */
 
 import type {
   Kernel as JupyterKernel,
   KernelMessage,
 } from '@jupyterlab/services';
+import type {
+  IReactiveGraph,
+  ReactiveRegistration,
+  ReactiveRunner,
+} from '../jupyter/variant';
 
 /** The name the helper is bound to in the kernel. */
 export const HELPER_NAME = '__marimo_reactive__';
@@ -44,19 +49,7 @@ export const HELPER_NAME = '__marimo_reactive__';
 export const ANSWER_MARKER = '__MARIMO__';
 
 /** What the graph says about a registered cell. */
-export type MarimoRegistration = {
-  cell: string;
-  /** Names the cell defines. */
-  defs?: string[];
-  /** Names the cell refers to. */
-  refs?: string[];
-  /** Names this cell defines that another cell defines too. */
-  conflicts?: string[];
-  /** Whether the cell is part of a dependency cycle. */
-  cycle?: boolean;
-  /** Set when the source does not parse; the cell is then not in the graph. */
-  error?: string;
-};
+export type MarimoRegistration = ReactiveRegistration;
 
 /** The graph as data. */
 export type MarimoGraph = {
@@ -69,7 +62,7 @@ export type MarimoGraph = {
 };
 
 /** How a registered cell runs itself again, without reacting further. */
-export type MarimoRunner = () => Promise<unknown>;
+export type MarimoRunner = ReactiveRunner;
 
 export const KERNEL_HELPER_SOURCE = `
 import base64 as _marimo_b64
@@ -198,7 +191,7 @@ const literal = (value: unknown): string => {
   return String(value);
 };
 
-export class MarimoReactive {
+export class MarimoReactive implements IReactiveGraph {
   private _connection: JupyterKernel.IKernelConnection;
   private _ready?: Promise<void>;
   private _codes = new Map<string, string>();

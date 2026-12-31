@@ -21,6 +21,7 @@ import { useJupyter } from '../jupyter/JupyterUse';
 import { KernelIndicator } from '../components/kernel/KernelIndicator';
 import { Cell } from '../components/cell/Cell';
 import { useCellsStore } from '../components/cell/CellState';
+import { registerMarimoVariant } from '../marimo';
 import { useExampleThemeSettings } from './themeStore';
 
 const CELLS: Array<{ id: string; source: string; title: string }> = [
@@ -40,6 +41,9 @@ const CELLS: Array<{ id: string; source: string; title: string }> = [
     source: 'print(f"A circle of radius {radius} has an area of {area:.2f}")',
   },
 ];
+
+// The variant is opt-in: nothing registers it but this.
+registerMarimoVariant();
 
 const MarimoCellExample = () => {
   const { defaultKernel } = useJupyter({ startDefaultKernel: true });

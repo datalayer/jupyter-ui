@@ -2,6 +2,19 @@
 
 To connect to a Jupyter Server, you have to define the URL for the `Jupyter Server` as well as a the `Jupyter Token`.
 
+## Where code runs
+
+| Place                                                                      | Status       | How                                                                                          |
+| -------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| Pyodide, in the browser                                                    | Available    | `useJupyter({ lite: true })`                                                                 |
+| A Jupyter server you name (typically local)                                | Available    | `jupyterServerUrl` and `jupyterServerToken`, as props or in the page's `jupyter-config-data` |
+| A Datalayer cloud runtime                                                  | Available    | pass the runtime's `serviceManager`                                                          |
+| Jupyter server on core1 (`https://core1.datalayer.run/api/jupyter-server`) | **Disabled** | nothing connects to it                                                                       |
+
+There is no default server. When no service manager, no server URL and no `lite` are given, no connection is made and components that need a kernel show that they have none.
+
+## A local Jupyter server
+
 Assuming you have Jupyter Server correctly installed on your machine, you can run your local server with the following command.
 
 ```bash
@@ -158,8 +171,8 @@ If you are using the [JupyterLabApp](/components/jupyterlabapp) component, addit
 ```html
 <script id="jupyter-config-data" type="application/json">
   {
-    "baseUrl": "https://core1.datalayer.run/api/jupyter-server",
-    "wsUrl": "wss://core1.datalayer.run/api/jupyter-server",
+    "baseUrl": "http://localhost:8686/api/jupyter-server",
+    "wsUrl": "ws://localhost:8686/api/jupyter-server",
     "token": "60c1661cc408f978c309d04157af55c9588ff9557c9380e4fb50785750703da6",
     "appUrl": "/lab",
     "themesUrl": "/lab/api/themes",

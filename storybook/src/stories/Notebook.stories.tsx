@@ -43,6 +43,7 @@ const NotebookWithKernel = (props: {
 }) => {
   const { serviceManager, defaultKernel } = useJupyter({
     startDefaultKernel: true,
+    lite: true,
   });
   const extensions = useMemo(
     () => [new CellSidebarExtension({ factory: CellSidebarButton })],

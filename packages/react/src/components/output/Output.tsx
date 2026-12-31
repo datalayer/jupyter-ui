@@ -85,9 +85,9 @@ export type IOutputProps = {
   toolbarPosition?: 'up' | 'middle' | 'none';
   notifyOnComplete?: boolean;
   /**
-   * `marimo` makes this output reactive on its kernel: it re-runs when a
-   * cell it reads from runs, and runs the cells that read from it. Defaults
-   * to the kernel's own variant.
+   * A registered variant (see `registerVariant`) makes this output reactive
+   * on its kernel: it re-runs when a cell it reads from runs, and runs the
+   * cells that read from it. Defaults to the kernel's own variant.
    */
   variant?: JupyterVariant;
 };

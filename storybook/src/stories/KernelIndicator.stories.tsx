@@ -35,8 +35,7 @@ const meta: Meta<typeof KernelIndicator> = {
       options: STATES,
     },
     variant: {
-      control: 'radio',
-      options: ['jupyter', 'marimo'],
+      control: 'text',
     },
     bordered: {
       control: 'boolean',
@@ -64,7 +63,10 @@ export const Default: Story = {
 };
 
 const LiveIndicator = () => {
-  const { defaultKernel } = useJupyter({ startDefaultKernel: true });
+  const { defaultKernel } = useJupyter({
+    startDefaultKernel: true,
+    lite: true,
+  });
   return (
     <KernelIndicator
       kernel={defaultKernel?.connection}

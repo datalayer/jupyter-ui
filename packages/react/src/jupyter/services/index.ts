@@ -7,5 +7,6 @@
 export * from './JupyterServices';
 export * from './ServiceManagerLite';
 export * from './ServiceManagerLess';
+export * from './ServiceManagerConfigured';
 export * from './TranslatorConnectorLess';
 export * from './serviceManagerUtils';

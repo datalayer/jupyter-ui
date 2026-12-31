@@ -62,9 +62,10 @@ export type ICellProps = {
    */
   readOnly?: boolean;
   /**
-   * `marimo` makes this cell reactive on its kernel: running it re-runs the
-   * cells that read what it defines, and it re-runs when what it reads
-   * changes. Defaults to the kernel's own variant.
+   * A registered variant (see `registerVariant`) makes this cell reactive on
+   * its kernel: running it re-runs the cells that read what it defines, and
+   * it re-runs when what it reads changes. Defaults to the kernel's own
+   * variant.
    */
   variant?: JupyterVariant;
 };

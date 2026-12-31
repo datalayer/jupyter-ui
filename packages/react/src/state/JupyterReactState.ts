@@ -18,7 +18,12 @@ import {
   createLiteServiceManager,
   DEFAULT_KERNEL_NAME,
 } from '../jupyter';
-import { ServiceManagerLess } from '../jupyter/services';
+import {
+  ServiceManagerLess,
+  createConfiguredServiceManager,
+  getUnconfiguredServiceManager,
+  isUnconfiguredServiceManager,
+} from '../jupyter/services';
 import { JupyterLabAppAdapter } from '../components/jupyterlab';
 import { Kernel } from '../jupyter/kernel/Kernel';
 import { IJupyterConfig, loadJupyterConfig } from '../jupyter/JupyterConfig';
@@ -212,7 +217,13 @@ export function useJupyterReactStoreFromProps(
       storeConfig.jupyterServerToken !== config.jupyterServerToken;
 
     // Defer update to after render completes (prevents render-during-render warning)
-    if (needsUpdate && !configInitializationScheduled) {
+    // A component that names no server keeps the configuration another one
+    // published: it has nothing to say about where the code runs.
+    if (
+      needsUpdate &&
+      config.jupyterServerUrl &&
+      !configInitializationScheduled
+    ) {
       configInitializationScheduled = true;
       queueMicrotask(() => {
         jupyterReactStore.getState().setJupyterConfig(config);
@@ -229,9 +240,23 @@ export function useJupyterReactStoreFromProps(
   // a JupyterLite sandbox running in this page, say — rather than build a
   // second one from the configured server URL and poll a host nobody asked
   // for. The store is what "the fallback" means; building was skipping it.
+  //
+  // Code runs on Pyodide (`lite`), on a Jupyter server the props or the page
+  // name, or on a manager the host passes in (a cloud runtime). A component
+  // given none of those is not configured: it builds no network manager.
+  const configured = Boolean(lite) || Boolean(jupyterConfig.jupyterServerUrl);
+  // The manager the application published, as this component may use it: the
+  // one standing for "no server is named" is nothing to a component that
+  // does name one.
+  const publishedServiceManager = (): ServiceManager.IManager | undefined => {
+    const published = jupyterReactStore.getState().serviceManager;
+    return configured && isUnconfiguredServiceManager(published)
+      ? undefined
+      : published;
+  };
   const [serviceManager, setServiceManager] = useState<
     ServiceManager.IManager | undefined
-  >(propsServiceManager ?? jupyterReactStore.getState().serviceManager);
+  >(propsServiceManager ?? publishedServiceManager());
   const [_, setKernel] = useState<Kernel>();
   const [__, setIsLoading] = useState<boolean>(
     startDefaultKernel ||
@@ -267,12 +292,35 @@ export function useJupyterReactStoreFromProps(
       jupyterReactStore.getState().setServiceManager(serviceManager);
       return;
     }
-    if (!serviceManager) {
+    if (!serviceManager || isUnconfiguredServiceManager(serviceManager)) {
       // Published by something else in the application while this component
       // was mounting — adopt it rather than racing it with a second manager.
-      const published = jupyterReactStore.getState().serviceManager;
+      const published = publishedServiceManager();
       if (published) {
         setServiceManager(published);
+        return;
+      }
+      if (!configured) {
+        /*
+         * No service manager, no server URL (prop or page) and no `lite`:
+         * nothing is called. The manager that asks no server is published so
+         * that components render, and one that needs a kernel shows it has
+         * none.
+         */
+        const none = getUnconfiguredServiceManager();
+        jupyterReactStore.getState().setServiceManager(none);
+        setServiceManager(none);
+        if (
+          startDefaultKernel ||
+          useRunningKernelIndex > -1 ||
+          Boolean(useRunningKernelId)
+        ) {
+          console.error(
+            'A kernel is asked and nothing can run it: give `lite`, a `jupyterServerUrl` (prop or page configuration) or a `serviceManager`.'
+          );
+          setIsLoading(false);
+          jupyterReactStore.getState().setKernelIsLoading(false);
+        }
         return;
       }
       /*
@@ -281,7 +329,7 @@ export function useJupyterReactStoreFromProps(
        * is adopted, so the application ends up with a single manager.
        */
       const adoptPublished = (): boolean => {
-        const already = jupyterReactStore.getState().serviceManager;
+        const already = publishedServiceManager();
         if (already) {
           setServiceManager(already);
           return true;
@@ -332,13 +380,35 @@ export function useJupyterReactStoreFromProps(
         if (adoptPublished()) {
           return;
         }
-        commit(new ServiceManager({ serverSettings }));
+        commit(
+          createConfiguredServiceManager(
+            jupyterConfig.jupyterServerUrl,
+            jupyterConfig.jupyterServerToken
+          )
+        );
       });
     }
-  }, [lite, serverless, jupyterServerUrl]);
+  }, [lite, serverless, jupyterServerUrl, configured]);
+
+  // A component that names nothing follows the application: when another
+  // component publishes a manager, this one uses it.
+  useEffect(() => {
+    if (configured || serverless || propsServiceManager) {
+      return;
+    }
+    return jupyterReactStore.subscribe(state => {
+      if (state.serviceManager) {
+        setServiceManager(state.serviceManager);
+      }
+    });
+  }, [configured, serverless, propsServiceManager]);
 
   // Setup a Kernel if needed.
   useEffect(() => {
+    // No server is named: there is no kernel to look up or start.
+    if (isUnconfiguredServiceManager(serviceManager)) {
+      return;
+    }
     serviceManager?.kernels.ready.then(async () => {
       const waitForRunningKernelByMatcher = async (
         matcher: (model: JupyterKernel.IModel) => boolean

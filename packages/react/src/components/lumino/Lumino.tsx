@@ -24,12 +24,20 @@ export const Lumino = ({
   // cleanup microtask can skip work when the DOM container is already gone.
   const mountedRef = useRef(true);
   useEffect(() => {
+    // Set on every mount: StrictMode runs this effect, its cleanup, and the
+    // effect again, and a ref left false would skip every later detach, so
+    // each replaced widget would stay in the container beside the new one.
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
   }, []);
+  // The widget shown now: a cleanup's deferred detach leaves it in place when
+  // the effect ran again with the same widget (StrictMode does so on mount).
+  const shownRef = useRef<Widget | undefined>(undefined);
   useEffect(() => {
     if (ref && ref.current && children) {
+      shownRef.current = children;
       try {
         // Only attach if not already attached
         if (!children.isAttached) {
@@ -73,6 +81,9 @@ export const Lumino = ({
             // Attempting to detach here after the DOM container is removed
             // would cause "Widget is not attached".
             if (!mountedRef.current) {
+              return;
+            }
+            if (shownRef.current === widget) {
               return;
             }
             if (widget && !widget.isDisposed && widget.isAttached) {

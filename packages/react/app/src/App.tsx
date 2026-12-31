@@ -5,7 +5,7 @@
  */
 
 /**
- * The shell of `jupyter-react serve`: the reactor shell plugin, the notebooks
+ * The shell of `jupyter-react server`: the reactor shell plugin, the notebooks
  * plugin, the Notebooks agent, and the plugins every Reactor host is better
  * with (the plugins manager, the command palette, the theme and the
  * appearance menu), laid out as the Decks, Docs and Cells shells are.
@@ -14,14 +14,28 @@
  * theme chooser), `sidebar` for the list of notebooks and the plugins
  * manager, `main` for the open notebook (or, with none open, the hero and the
  * cards), `root` for what positions itself: the agent's chat and the palette.
+ *
+ * Signed in to Datalayer, the header offers "Split view" while a notebook
+ * is open: the notebook beside itself, on a second connection to its room
+ * (the plugin's `NotebookSecondPane`), so one person sees what two
+ * collaborators see of each other. The room is the Jupyter server's for a
+ * notebook of the directory (it needs `jupyter-server-nbmodel` there), the
+ * Datalayer cloud's for a notebook of a space. Off, nothing of it is
+ * mounted.
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { buildReactorFromPlugins, configurePlugin } from '@datalayer/reactor';
 import { ReactorSlot, useReactor } from '@datalayer/reactor/react';
 import { Button, Flash } from '@primer/react';
 import { HomeIcon } from '@primer/octicons-react';
-import { Box } from '@datalayer/primer-addons';
+import { Box, collaboratorColor } from '@datalayer/primer-addons';
 import {
   AppearancePlugin,
   ScrollbarPlugin,
@@ -30,16 +44,29 @@ import {
 import { ShellPlugin } from '@datalayer/reactor-shell';
 import { PluginsManagerPlugin } from '@datalayer/reactor-manager';
 import { CommandsPlugin } from '@datalayer/reactor-commands';
-import { SpacesPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/spaces';
-import { PageAgentPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/page-agent/index.js';
+import { coreStore, iamStore } from '@datalayer/core/lib/state';
 import {
+  SpacesPlugin,
+  datalayerSpaces,
+} from '@datalayer/agent-runtimes/lib/agents/plugins/spaces';
+import {
+  PageAgentPlugin,
+  type PageAgentMcpServer,
+} from '@datalayer/agent-runtimes/lib/agents/plugins/page-agent/index.js';
+import {
+  NotebookSecondPane,
   NotebooksPlugin,
+  SplitView,
+  SplitViewToggle,
   closeNotebook,
   getNotebooksState,
+  isSplitView,
   notebookAddress,
   openNotebook,
+  splitViewOffer,
   useNotebooksState,
   type JupyterServerConnection,
+  type NotebooksCollaboration,
 } from '@datalayer/jupyter-react/plugin';
 import { NOTEBOOKS_AGENT } from './agent';
 import { BACKEND_URL } from './backend';
@@ -51,9 +78,41 @@ export type NotebooksHostConfig = {
   jupyter?: JupyterServerConnection;
   /** The inference service the agent reaches its model at. */
   aiInferenceUrl?: string;
+  /** The MCP server `jupyter-react server` serves the agent at `/mcp`: the file tools of the served directory. */
+  mcpServer?: PageAgentMcpServer;
 };
 
 const NOTEBOOKS_ROUTE = '/notebooks/';
+
+/** Whether somebody is signed in to Datalayer: the session of the spaces and of the agent. */
+const signedInNow = (): boolean => datalayerSpaces.session().signedIn;
+
+/**
+ * Who edits with others here: the person signed in to Datalayer (the same
+ * session), as a room shows them, and the cloud their spaces are in. Read
+ * when a room is joined; nobody and nothing when signed out.
+ */
+const COLLABORATION: NotebooksCollaboration = {
+  user: () => {
+    const { token, user } = iamStore.getState();
+    if (!token || !user) {
+      return undefined;
+    }
+    const id = user.uid ?? user.id;
+    return {
+      id,
+      name: user.displayName || user.handle,
+      color: collaboratorColor(id),
+      ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+    };
+  },
+  datalayer: () => {
+    const { token } = iamStore.getState();
+    const runUrl = coreStore.getState().configuration?.spacerUrl;
+    return token && runUrl ? { runUrl, token } : undefined;
+  },
+  subscribe: listener => iamStore.subscribe(listener),
+};
 
 /** The notebook the address names, if it names one. */
 function addressedNotebook(): string | undefined {
@@ -102,11 +161,12 @@ function useAddressBar(): void {
     return () => window.removeEventListener('popstate', apply);
   }, []);
   useEffect(() => {
-    if (open && !getNotebooksState().space) {
+    const { space, example } = getNotebooksState();
+    if (open && !space && !example) {
       wrote.current = true;
       replacePath(notebookAddress(open));
     } else if (wrote.current) {
-      // A notebook of a space is no file of this server: no address of its own.
+      // A notebook of a space, or an example, is no file of this server: no address of its own.
       replacePath('/');
     }
   }, [open]);
@@ -123,6 +183,7 @@ function createReactor(config: NotebooksHostConfig) {
     configurePlugin(NotebooksPlugin, {
       backendUrl: BACKEND_URL,
       jupyter: config.jupyter,
+      collaboration: COLLABORATION,
     }),
     // The chat, on the notebooks plugin's tools. The service, in order: what
     // the server was started with, what the app was built with, else core's own.
@@ -132,6 +193,7 @@ function createReactor(config: NotebooksHostConfig) {
         config.aiInferenceUrl ||
         __JUPYTER_REACT_AI_INFERENCE_URL__ ||
         undefined,
+      mcpServer: config.mcpServer,
     }),
     // The reader's Datalayer spaces, under the notebooks: a tree or a list
     // of what each holds, and a notebook of a space opened here — saved back
@@ -178,7 +240,7 @@ function MainSlot({ config }: { config: NotebooksHostConfig }) {
         {config.jupyter ? null : (
           <Flash variant="warning" sx={{ mb: 3 }}>
             This page was not given a Jupyter server: notebooks open, but their
-            cells cannot run. Start it with <code>jupyter-react serve</code>.
+            cells cannot run. Start it with <code>jupyter-react server</code>.
           </Flash>
         )}
         <Eyebrow>Your notebooks</Eyebrow>
@@ -194,7 +256,18 @@ export default function App({ config = {} }: { config?: NotebooksHostConfig }) {
   const reactor = useMemo(() => createReactor(config), []);
   useReactor(reactor);
   useAddressBar();
-  const { open } = useNotebooksState();
+  const { open, room, noRoom } = useNotebooksState();
+  // The split view: asked for with the header's toggle, and offered to who
+  // is signed in to Datalayer (the session of the agent and the spaces)
+  // while the open notebook is in a room.
+  const [splitWanted, setSplitWanted] = useState(false);
+  const signedIn = useSyncExternalStore(datalayerSpaces.subscribe, signedInNow);
+  const offer = splitViewOffer({
+    signedIn,
+    open: Boolean(open),
+    room: Boolean(room),
+  });
+  const split = isSplitView(splitWanted, offer);
   return (
     <>
       <ReactorSlot slot="root" />
@@ -213,6 +286,12 @@ export default function App({ config = {} }: { config?: NotebooksHostConfig }) {
       >
         <Box sx={{ fontWeight: 'bold' }}>Jupyter React</Box>
         <Box sx={{ flex: 1 }} />
+        <SplitViewToggle
+          offer={offer}
+          checked={split}
+          onChange={setSplitWanted}
+          unavailable={noRoom ?? 'This notebook is in no room.'}
+        />
         <HomeButton />
         <ReactorSlot slot="header" />
       </Box>
@@ -253,7 +332,9 @@ export default function App({ config = {} }: { config?: NotebooksHostConfig }) {
             py: [3, 3, 4],
           }}
         >
-          <MainSlot config={config} />
+          <SplitView split={split} second={() => <NotebookSecondPane />}>
+            <MainSlot config={config} />
+          </SplitView>
         </Box>
         {/* Where the agent's chat docks when "Sidebar panel" is picked in its
             header (agent-runtimes' PAGE_AGENT_SIDEBAR_ATTRIBUTE): empty, and

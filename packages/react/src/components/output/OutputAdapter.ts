@@ -26,8 +26,13 @@ import {
 import { requireLoader as loader } from '../../jupyter/ipywidgets/libembed-amd';
 import { IExecutionPhaseOutput, Kernel } from '../../jupyter/kernel';
 import { execute } from './OutputExecutor';
-import { MarimoReactive } from '../../jupyter/marimo/reactive';
-import { DEFAULT_VARIANT, type JupyterVariant } from '../../jupyter/variant';
+import {
+  DEFAULT_VARIANT,
+  assertVariant,
+  reactiveGraph,
+  type IReactiveGraph,
+  type JupyterVariant,
+} from '../../jupyter/variant';
 
 export class OutputAdapter {
   private _id: string;
@@ -50,6 +55,7 @@ export class OutputAdapter {
   ) {
     this._id = id;
     this._kernel = kernel;
+    assertVariant(variant);
     this._variant = variant;
     this._suppressCodeExecutionErrors = suppressCodeExecutionErrors;
     this._renderers = standardRendererFactories.filter(
@@ -106,7 +112,7 @@ export class OutputAdapter {
   }
 
   /**
-   * Run the code, and — on a marimo kernel — what depends on it.
+   * Run the code, and — with a reactive variant — what depends on it.
    *
    * The output registers its code in the kernel's reactive graph under its
    * own id, so other cells on the kernel re-run it when they change what it
@@ -160,11 +166,9 @@ export class OutputAdapter {
     }
   }
 
-  private reactive(): MarimoReactive | undefined {
+  private reactive(): IReactiveGraph | undefined {
     const connection = this._kernel?.connection;
-    return this.variant === 'marimo' && connection
-      ? MarimoReactive.for(connection)
-      : undefined;
+    return connection ? reactiveGraph(this.variant, connection) : undefined;
   }
 
   public interrupt() {

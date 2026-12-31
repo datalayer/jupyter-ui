@@ -61,7 +61,7 @@ The indicator is also published on its own, without the rest of the library, as 
 | `kernel`                    | `IKernelConnection \| null` | The kernel connection to monitor                                                    |
 | `label`                     | `string`                    | Optional label to display (default `''`)                                            |
 | `overlayTitle`              | `string`                    | Title of the details overlay (default `'Code Sandbox Details'`)                     |
-| `variant`                   | `'jupyter' \| 'marimo'`     | Shown as a badge; `marimo` marks a reactive kernel                                  |
+| `variant`                   | `string`                    | A variant other than `jupyter` is shown as a badge and in the details               |
 | `state`                     | `ExecutionState`            | The state to show, for status-only integrations without a connection                |
 | `kernelId`, `kernelName`    | `string`                    | Kernel identity, for status-only integrations without a connection                  |
 | `serverUrl`, `websocketUrl` | `string`                    | Server details, for status-only integrations                                        |
@@ -71,22 +71,9 @@ The indicator is also published on its own, without the rest of the library, as 
 | `position`                  | `KernelIndicatorPosition`   | Where the details overlay opens, Primer Tooltip directions (default `'s'`)          |
 | `bordered`                  | `boolean`                   | Border and background on the trigger (default `true`); `false` for toolbars/headers |
 
-### A Marimo kernel
+### A reactive kernel
 
-A `Kernel` made with `variant: 'marimo'` holds Marimo's dataflow graph: every cell, output and notebook on it is reactive — running one runs the cells that read what it defined — and `kernel.marimo` answers for the graph (`register`, `remove`, `plan`, `graph`, `react`). The kernel is an ordinary one with `marimo` installed; the indicator shows the variant.
-
-```tsx
-const kernel = new Kernel({
-  kernelManager,
-  kernelName: 'marimo',
-  kernelSpecName: 'python',
-  kernelspecsManager: serviceManager.kernelspecs,
-  sessionManager: serviceManager.sessions,
-  variant: 'marimo',
-});
-await kernel.ready;
-const graph = await kernel.marimo?.graph();
-```
+A `Kernel` made with a registered `variant` makes every cell, output and notebook on it reactive: running one runs the cells that read what it defined. `kernel.reactive` is the variant's graph on the connection (`register`, `remove`, `react`), `undefined` for `jupyter`; the indicator shows the variant. The optional [Marimo](/components/marimo) entry point brings a variant.
 
 ## KernelSelector
 

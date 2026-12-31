@@ -11,10 +11,6 @@ import { Button, ButtonGroup, SegmentedControl } from '@primer/react';
 import { Box, DatalayerThemeProvider } from '@datalayer/primer-addons';
 import { useJupyter } from '../jupyter';
 import { Kernel } from '../jupyter/kernel/Kernel';
-// import {
-//   DEFAULT_JUPYTER_SERVER_TOKEN,
-//   DEFAULT_JUPYTER_SERVER_URL,
-// } from '../jupyter';
 import { JupyterReactTheme } from '../theme/JupyterReactTheme';
 import { Cell } from '../components/cell/Cell';
 import { useCellsStore } from '../components/cell/CellState';
@@ -218,8 +214,6 @@ const JupyterContextExample = () => {
       <JupyterReactTheme
         colormode={resolvedMode}
         backgroundColor={backgroundColor}
-        //        jupyterServerUrl={DEFAULT_JUPYTER_SERVER_URL}
-        //        jupyterServerToken={DEFAULT_JUPYTER_SERVER_TOKEN}
         //        serverless={index === 0}
         //        terminals
         //        startDefaultKernel

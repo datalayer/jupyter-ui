@@ -4,7 +4,7 @@
 
 # 🪐 ⚛️ Jupyter UI
 
-[![Build Status](https://github.com/datalayer/jupyter-ui/actions/workflows/build.yaml/badge.svg)](https://github.com/datalayer/jupyter-ui/actions/workflows/build.yaml) [![npm version](https://img.shields.io/npm/v/@datalayer/jupyter-react)](https://www.npmjs.com/package/@datalayer/jupyter-react) [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT) [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-blue)](https://www.typescriptlang.org/) [![React](https://img.shields.io/badge/React-18.3.1-blue)](https://reactjs.org/)
+[![Build Status](https://github.com/datalayer/jupyter-ui/actions/workflows/build.yaml/badge.svg)](https://github.com/datalayer/jupyter-ui/actions/workflows/build.yaml) [![npm version](https://img.shields.io/npm/v/@datalayer/jupyter-react)](https://www.npmjs.com/package/@datalayer/jupyter-react) [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT) [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-blue)](https://www.typescriptlang.org/) [![React](https://img.shields.io/badge/React-19.2.8-blue)](https://reactjs.org/)
 
 [![Built and maintained by Datalayer](https://img.shields.io/badge/Built%20and%20maintained%20by-Datalayer%20%C2%B7%20datalayer.ai-1ABC9C?style=for-the-badge&logo=jupyter&logoColor=white&labelColor=0E7C6B)](https://datalayer.ai)
 
@@ -26,14 +26,14 @@ Jupyter UI is a set of [React.js](https://react.dev) components that allow a fro
 
 ## 📓 Your notebooks, with an agent beside them
 
-`jupyter-react serve` opens the notebooks of a directory in your browser: a list of them, each edited and run on a local kernel, and an AI agent that reads, writes and runs their cells with you.
+`jupyter-react server` opens the notebooks of a directory in your browser: a list of them, each edited and run on a local kernel, and an AI agent that reads, writes and runs their cells with you.
 
 ```bash
 pip install jupyter-react
-jupyter-react serve ./notebooks
+jupyter-react server ./notebooks
 ```
 
-![jupyter-react serve: the notebooks of a directory are listed, one is opened, its cells are run on a local kernel and show a table and a chart, a new cell is typed and run, and the notebook is saved](https://images.datalayer.io/products/jupyter/jupyter-react-serve.gif)
+![jupyter-react server: the notebooks of a directory are listed, one is opened, its cells are run on a local kernel and show a table and a chart, a new cell is typed and run, and the notebook is saved](https://images.datalayer.io/products/jupyter/jupyter-react-serve.gif)
 
 ## 📦 Packages
 
@@ -58,6 +58,7 @@ jupyter-react serve ./notebooks
 
 - **🔌 IPyWidgets Support** - Full support for interactive widgets
 - **👥 Collaborative Editing** - Pluggable provider system supporting:
+  - Loro rooms, the default: a Jupyter server with `jupyter-server-nbmodel`, or the Datalayer cloud
   - Jupyter collaboration (WebSocket-based with Y.js)
   - Custom providers via `ICollaborationProvider` interface
 - **🎨 Theming** - JupyterLab theme support with dark/light modes
@@ -102,29 +103,90 @@ function App() {
 
 ### Collaborative Editing
 
-Jupyter UI supports real-time collaboration through a pluggable provider system:
+A notebook is edited by several people at once through a collaboration
+provider. Two backends are supported, Loro (the default) and Yjs:
+
+|                  | `loro` (default)                                                               | `yjs`                            |
+| ---------------- | ------------------------------------------------------------------------------ | -------------------------------- |
+| Provider         | `LoroCollaborationProvider`                                                    | `JupyterCollaborationProvider`   |
+| Server           | `jupyter-server-nbmodel` (Loro is its default backend), or the Datalayer cloud | `jupyter-collaboration`          |
+| Shared model     | `LoroNotebook` of `@datalayer/nbmodel/jupyter`                                 | `YNotebook` of `@jupyter/ydoc`   |
+| View-only access | The notebook is read-only                                                      | Decided by the host (`readonly`) |
 
 ```tsx
 import {
   Notebook,
-  JupyterCollaborationProvider,
+  NotebookToolbar,
+  createCollaborationProvider,
 } from '@datalayer/jupyter-react';
 
 function CollaborativeNotebook() {
-  const collaborationProvider = new JupyterCollaborationProvider();
+  // Loro, on the Jupyter server's room of the notebook.
+  const collaborationProvider = useMemo(
+    () => createCollaborationProvider({ path: 'notebook.ipynb' }),
+    [],
+  );
 
   return (
     <Notebook
+      id="notebook"
       path="notebook.ipynb"
+      serviceManager={serviceManager}
       collaborationProvider={collaborationProvider}
+      Toolbar={NotebookToolbar}
     />
   );
 }
 ```
 
+What is typed travels as text splices, the others' carets and selections show
+in the cells with their name and color, and their avatars show at the end of
+the `NotebookToolbar` (`NotebookCollaborators` and `useNotebookCollaborators`
+are exported for a toolbar of your own). Use one provider per notebook.
+
+#### Picking Yjs
+
+```tsx
+const collaborationProvider = createCollaborationProvider({
+  backend: 'yjs',
+  path: 'notebook.ipynb',
+});
+// or: new JupyterCollaborationProvider({ path: 'notebook.ipynb' })
+```
+
+The server must run `jupyter-collaboration`; with `jupyter-server-nbmodel`,
+start it with `--Extension.collaboration_backend=yjs`.
+
+#### A notebook of the Datalayer cloud
+
+The Loro provider takes a room resolver: what finds the room of a notebook.
+`datalayerRoom` asks the cloud's door, as the user, where the room is and what
+the user may do in it; a notebook the user may only view opens read-only.
+
+```tsx
+import { LoroCollaborationProvider, datalayerRoom } from '@datalayer/jupyter-react';
+
+const collaborationProvider = new LoroCollaborationProvider({
+  // runUrl: the URL of the Datalayer cloud.
+  room: datalayerRoom({ runUrl, token }),
+  user: { id: user.handle, name: user.displayName, color: user.color },
+});
+
+// The id of the Notebook is the notebook's id in the cloud.
+<Notebook id={notebookId} collaborationProvider={collaborationProvider} … />;
+```
+
+Any other loro-sync room works the same way: a resolver is a function
+`({ documentId, path, serverSettings }) => ({ url, id, token?, readOnly? })`,
+the room being at `<url>/notebook/<id>`.
+
 #### Creating Custom Collaboration Providers
 
-You can create your own collaboration provider by extending `CollaborationProviderBase`:
+A provider implements `ICollaborationProvider`: it creates the shared model
+its backend syncs (`createSharedModel`), connects it (`connect`), and says its
+status, whether it is synced and whether the document may only be viewed
+(`readOnly`, `events.readOnlyChanged`). For a Yjs backend over `y-websocket`,
+extend `CollaborationProviderBase`, which does all but `connect`:
 
 ```tsx
 import { CollaborationProviderBase } from '@datalayer/jupyter-react';
@@ -145,6 +207,10 @@ class MyCustomProvider extends CollaborationProviderBase {
 const provider = new MyCustomProvider({/* config */});
 <Notebook collaborationProvider={provider} path="notebook.ipynb" />;
 ```
+
+Two examples run both backends side by side, two people in one notebook:
+`NotebookCollaborationLoro` and `NotebookCollaborationYjs`
+(`packages/react/src/examples`).
 
 ### Development Setup
 

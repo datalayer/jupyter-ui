@@ -18,6 +18,12 @@ import {
 } from '../JupyterCollaboration';
 
 /**
+ * The type of the provider that syncs a Yjs notebook with
+ * `jupyter-collaboration`
+ */
+export const JUPYTER_COLLABORATION_PROVIDER_TYPE = 'jupyter';
+
+/**
  * Configuration for Jupyter collaboration provider
  */
 export interface IJupyterCollaborationConfig {
@@ -58,7 +64,7 @@ export class JupyterCollaborationProvider extends CollaborationProviderBase {
   private _sessionRenewals = 0;
 
   constructor(config: IJupyterCollaborationConfig = {}) {
-    super('jupyter');
+    super(JUPYTER_COLLABORATION_PROVIDER_TYPE);
     this._config = config;
   }
 

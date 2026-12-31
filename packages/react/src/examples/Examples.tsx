@@ -27,6 +27,12 @@ import {
 import { SearchIcon, CheckIcon } from '@primer/octicons-react';
 import { ExampleJupyterReactTheme } from './ExampleJupyterReactTheme';
 import { useExampleThemeSettings, useExampleThemeStore } from './themeStore';
+import {
+  EXECUTION_TARGETS,
+  ExecutionTargetId,
+  executionTargetOfExample,
+  selectExecutionTarget,
+} from './executionTargets';
 
 const LOCAL_STORAGE_KEY = 'jupyter-react-selected-example';
 
@@ -75,7 +81,8 @@ const EXAMPLES: Array<{ name: string; path: string }> = [
   { name: 'Matplotlib', path: 'Matplotlib' },
   { name: 'Notebook', path: 'Notebook' },
   { name: 'Notebook Actions', path: 'NotebookActions' },
-  { name: 'Notebook Collaborative', path: 'NotebookCollaborative' },
+  { name: 'Notebook Collaboration Loro', path: 'NotebookCollaborationLoro' },
+  { name: 'Notebook Collaboration Yjs', path: 'NotebookCollaborationYjs' },
   { name: 'Notebook Lite', path: 'NotebookLite' },
   { name: 'Notebook Cell Sidebar', path: 'NotebookCellSidebar' },
   { name: 'Notebook Cell Toolbar', path: 'NotebookCellToolbar' },
@@ -159,7 +166,8 @@ const importExample = (path: string): Promise<unknown> => {
     Matplotlib: () => import('./Matplotlib'),
     Notebook: () => import('./Notebook'),
     NotebookActions: () => import('./NotebookActions'),
-    NotebookCollaborative: () => import('./NotebookCollaborative'),
+    NotebookCollaborationLoro: () => import('./NotebookCollaborationLoro'),
+    NotebookCollaborationYjs: () => import('./NotebookCollaborationYjs'),
     NotebookLite: () => import('./NotebookLite'),
     NotebookCellSidebar: () => import('./NotebookCellSidebar'),
     NotebookCellToolbar: () => import('./NotebookCellToolbar'),
@@ -258,13 +266,21 @@ const ExamplesSidebar = ({
   error: string | null;
 }) => {
   const [filter, setFilter] = useState('');
-
-  // Filter examples based on search text
-  const filteredExamples = EXAMPLES.filter(
-    example =>
-      example.name.toLowerCase().includes(filter.toLowerCase()) ||
-      example.path.toLowerCase().includes(filter.toLowerCase())
+  // Where the listed examples run their code: the place of the example shown.
+  const [target, setTarget] = useState<ExecutionTargetId>(
+    () => executionTargetOfExample(selectedPath) ?? 'pyodide'
   );
+
+  // Filter examples on where they run and on the search text. An example
+  // that runs no code is listed under every place.
+  const filteredExamples = EXAMPLES.filter(example => {
+    const runsOn = executionTargetOfExample(example.path);
+    return (
+      (runsOn === undefined || runsOn === target) &&
+      (example.name.toLowerCase().includes(filter.toLowerCase()) ||
+        example.path.toLowerCase().includes(filter.toLowerCase()))
+    );
+  });
 
   return (
     <Box
@@ -318,6 +334,40 @@ const ExamplesSidebar = ({
           <Flash variant="danger">{error}</Flash>
         </Box>
       )}
+      <Box
+        sx={{
+          borderBottom: '1px solid',
+          borderColor: 'var(--borderColor-default)',
+        }}
+      >
+        <Text
+          as="div"
+          fontSize={0}
+          fontWeight="bold"
+          sx={{ px: 3, pt: 2, color: 'var(--fgColor-muted)' }}
+        >
+          Code runs on
+        </Text>
+        <ActionList selectionVariant="single" aria-label="Code runs on">
+          {EXECUTION_TARGETS.map(executionTarget => (
+            <ActionList.Item
+              key={executionTarget.id}
+              selected={executionTarget.id === target}
+              disabled={executionTarget.disabled}
+              onSelect={() =>
+                setTarget(current =>
+                  selectExecutionTarget(current, executionTarget.id)
+                )
+              }
+            >
+              {executionTarget.label}
+              <ActionList.Description variant="block">
+                {executionTarget.description}
+              </ActionList.Description>
+            </ActionList.Item>
+          ))}
+        </ActionList>
+      </Box>
       <Box
         sx={{
           px: 2,

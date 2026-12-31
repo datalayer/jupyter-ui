@@ -1,0 +1,99 @@
+---
+description: Optional Marimo support - reactive cells and Marimo's own notebook, from their own entry point
+---
+
+# Marimo (optional)
+
+[Marimo](https://marimo.io) support is opt-in. It lives in its own entry point, `@datalayer/jupyter-react/marimo`, that nothing else in the package imports: an application that does not import it bundles no Marimo code, installs no Marimo dependency and shows no Marimo text.
+
+The entry point brings two things:
+
+- a reactive **variant** for `Kernel`, `Cell`, `Output` and `Notebook`, a few kilobytes;
+- `MarimoNotebook`, Marimo's own frontend on a Jupyter kernel, whose runtime bundle (about 24 MB) and stylesheet load when the first one mounts.
+
+Both need the `marimo` Python package in the kernel.
+
+## Reactive cells
+
+Register the variant once, before the first component that uses it is rendered. A `variant="marimo"` that was not registered is refused with an error.
+
+```tsx
+import { Cell, useJupyter } from '@datalayer/jupyter-react';
+import { registerMarimoVariant } from '@datalayer/jupyter-react/marimo';
+
+registerMarimoVariant();
+
+function ReactiveCells() {
+  const { defaultKernel } = useJupyter({ startDefaultKernel: true });
+  return defaultKernel ? (
+    <>
+      <Cell
+        id="radius"
+        source="radius = 2"
+        kernel={defaultKernel}
+        variant="marimo"
+      />
+      <Cell
+        id="area"
+        source="area = 3.14159 * radius ** 2\narea"
+        kernel={defaultKernel}
+        variant="marimo"
+      />
+    </>
+  ) : null;
+}
+```
+
+Run the first cell, change `radius` and run it again: the second cell runs on its own. Cells on one kernel share Marimo's dataflow graph, kept in the kernel and asked over the Jupyter protocol: the kernel is the ordinary one.
+
+The same prop makes an `Output` and a `Notebook` reactive:
+
+```tsx
+<Notebook
+  nbformat={nbformat}
+  id="notebook-reactive"
+  kernel={defaultKernel}
+  serviceManager={serviceManager}
+  variant="marimo"
+/>
+```
+
+A `Kernel` made with the variant makes everything on it reactive without a `variant` of its own, and `MarimoReactive.for(connection)` answers for the graph (`register`, `remove`, `plan`, `graph`, `react`):
+
+```tsx
+import { Kernel } from '@datalayer/jupyter-react';
+import {
+  MARIMO_VARIANT,
+  MarimoReactive,
+  registerMarimoVariant,
+} from '@datalayer/jupyter-react/marimo';
+
+registerMarimoVariant();
+
+const kernel = new Kernel({
+  kernelManager,
+  kernelName: 'reactive',
+  kernelSpecName: 'python',
+  kernelspecsManager: serviceManager.kernelspecs,
+  sessionManager: serviceManager.sessions,
+  variant: MARIMO_VARIANT,
+});
+await kernel.ready;
+const graph = await MarimoReactive.for(kernel.connection!).graph();
+```
+
+## Marimo's own notebook
+
+`MarimoNotebook` shows Marimo's own frontend, its kernel hosted inside a Jupyter kernel. One at a time on a page.
+
+```tsx
+import { MarimoNotebook } from '@datalayer/jupyter-react/marimo';
+
+<MarimoNotebook kernel={defaultKernel} />;
+```
+
+The runtime bundle is not part of the published package: a `MarimoNotebook` then shows an error that says so. To have it, build the package from the [jupyter-ui](https://github.com/datalayer/jupyter-ui) repository with `npm run build:lib:marimo` in `packages/react`. That command installs what the build needs (`packages/react/marimo/package.json`), which a plain `npm install` leaves out.
+
+## Another variant
+
+The components know variants through a registry, not by name: `registerVariant(name, { reactive })` from `@datalayer/jupyter-react` makes any reactive graph usable as a `variant`, where `reactive(connection)` returns the graph of a kernel connection (`register`, `remove`, `bindRunner`, `unbindRunner`, `react`, `reacting`).

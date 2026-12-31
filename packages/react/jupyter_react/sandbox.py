@@ -2,7 +2,7 @@
 #
 # MIT License
 
-"""Where the cells of ``jupyter-react serve`` run: a local Jupyter server.
+"""Where the cells of ``jupyter-react server`` run: a local Jupyter server.
 
 This module is the one place the served interface gets its kernels from. It
 starts ``jupyter server`` as a child process, rooted in the served directory
