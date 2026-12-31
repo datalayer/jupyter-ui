@@ -4,7 +4,7 @@
 
 <!-- <END NEW CHANGELOG ENTRY> -->
 
-## Unreleased
+## 2.0.39
 
 ### Changed
 
