@@ -92,7 +92,29 @@ import { MarimoNotebook } from '@datalayer/jupyter-react/marimo';
 <MarimoNotebook kernel={defaultKernel} />;
 ```
 
-The runtime bundle is not part of the published package: a `MarimoNotebook` then shows an error that says so. To have it, build the package from the [jupyter-ui](https://github.com/datalayer/jupyter-ui) repository with `npm run build:lib:marimo` in `packages/react`. That command installs what the build needs (`packages/react/marimo/package.json`), which a plain `npm install` leaves out.
+### The runtime bundle is not published
+
+`@datalayer/jupyter-react` is published on npm **without** Marimo's runtime bundle (about 28 MB in 620 files, nine times the rest of the package), and no npm package brings it. From npm, a `MarimoNotebook` therefore shows an error in place of the notebook, with the steps below. The reactive variant above needs no bundle and works from npm as is.
+
+To have `MarimoNotebook`, build the bundle from the sources, at the version of the package your application installed:
+
+```bash
+git clone https://github.com/datalayer/jupyter-ui
+cd jupyter-ui
+git checkout v2.0.40   # the version of @datalayer/jupyter-react you installed
+npm install
+cd packages/react
+npm run build:lib:marimo
+```
+
+`build:lib:marimo` installs what the build needs (`packages/react/marimo/package.json`, about 1,600 packages a plain `npm install` leaves out) and writes the bundle to `packages/react/lib/marimo/bundle`. Then give it to your application, in place of the stand-in the package ships:
+
+```bash
+cp -r jupyter-ui/packages/react/lib/marimo/bundle/. \
+  your-app/node_modules/@datalayer/jupyter-react/lib/marimo/bundle/
+```
+
+An install of your application restores the stand-in: copy again after each one (a `postinstall` script does it), and restart your bundler so that it reads the new files.
 
 ## Another variant
 

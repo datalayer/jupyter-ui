@@ -169,6 +169,57 @@ describe('Marimo is opt-in', () => {
     ]);
   });
 
+  it('without the runtime bundle, MarimoNotebook says every step that brings it, as the docs do', () => {
+    const standins = fs.readFileSync(
+      path.join(pkgDir, 'marimo', 'standins.mjs'),
+      'utf8'
+    );
+    const docs = fs.readFileSync(
+      path.resolve(
+        pkgDir,
+        '..',
+        '..',
+        'docs',
+        'docs',
+        'components',
+        'marimo',
+        'index.mdx'
+      ),
+      'utf8'
+    );
+    // The stand-in throws the message, whole.
+    expect(standins).toContain(
+      'throw new Error(${JSON.stringify(MISSING_BUNDLE)});'
+    );
+    for (const step of [
+      'published without',
+      'git clone https://github.com/datalayer/jupyter-ui',
+      'git checkout v',
+      'npm install',
+      'npm run build:lib:marimo',
+      'lib/marimo/bundle',
+      'node_modules/@datalayer/jupyter-react/lib/marimo/bundle',
+    ]) {
+      expect(standins).toContain(step);
+    }
+    for (const step of [
+      'without',
+      'git clone https://github.com/datalayer/jupyter-ui',
+      'git checkout v',
+      'npm install',
+      'npm run build:lib:marimo',
+      'node_modules/@datalayer/jupyter-react/lib/marimo/bundle',
+    ]) {
+      expect(docs).toContain(step);
+    }
+    // The command the message names exists.
+    expect(
+      (pkg as unknown as { scripts: Record<string, string> }).scripts[
+        'build:lib:marimo'
+      ]
+    ).toContain('build:marimo');
+  });
+
   it('no dependency of the package is a Marimo one', () => {
     const names = [
       ...Object.keys(pkg.dependencies),
